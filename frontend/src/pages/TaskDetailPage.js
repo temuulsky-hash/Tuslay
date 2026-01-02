@@ -9,7 +9,11 @@ const TaskDetailPage = ({ user, token }) => {
   const [task, setTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showRatingModal, setShowRatingModal] = useState(false);
+  const [showPaymentRequestModal, setShowPaymentRequestModal] = useState(false);
+  const [showTipModal, setShowTipModal] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [paymentRequestData, setPaymentRequestData] = useState({ amount: '', reason: '' });
+  const [tipAmount, setTipAmount] = useState('');
 
   useEffect(() => {
     fetchTask();
