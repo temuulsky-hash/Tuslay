@@ -147,6 +147,8 @@ class TaskCreate(BaseModel):
     location: dict
     is_paid: bool
     price: Optional[float] = None
+    scheduled_start_time: Optional[str] = None  # ISO format datetime string
+    scheduled_end_time: Optional[str] = None  # ISO format datetime string
 
 class PaymentRequestCreate(BaseModel):
     amount: float
