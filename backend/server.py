@@ -455,6 +455,118 @@ async def confirm_payment(task_id: str, current_user: User = Depends(get_current
     
     return {"success": True, "message": "Төлбөр хүлээн авсныг баталгаажууллаа"}
 
+@api_router.post("/tasks/{task_id}/request-additional-payment")
+async def request_additional_payment(task_id: str, request: PaymentRequestCreate, current_user: User = Depends(get_current_user)):
+    """Helper requests additional payment"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task.get("helper_id") != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн helper нэмэлт хөлс хүсэх эрхтэй")
+    
+    if task["status"] not in ["accepted", "in_progress"]:
+        raise HTTPException(status_code=400, detail="Зөвхөн ажил хийж байх үед нэмэлт хөлс хүсэж болно")
+    
+    # Check if already requested
+    if task.get("payment_request"):
+        raise HTTPException(status_code=400, detail="Та аль хэдийн нэмэлт хөлс хүссэн байна")
+    
+    payment_request = {
+        "amount": request.amount,
+        "reason": request.reason,
+        "status": "pending",
+        "requested_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {"$set": {"payment_request": payment_request}}
+    )
+    
+    return {"success": True, "message": "Нэмэлт хөлсний хүсэлт илгээгдлээ"}
+
+@api_router.put("/tasks/{task_id}/approve-payment-request")
+async def approve_payment_request(task_id: str, current_user: User = Depends(get_current_user)):
+    """Creator approves additional payment request"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task["creator_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн task үүсгэгч батлах эрхтэй")
+    
+    payment_request = task.get("payment_request")
+    if not payment_request or payment_request["status"] != "pending":
+        raise HTTPException(status_code=400, detail="Нэмэлт хөлсний хүсэлт байхгүй эсвэл аль хэдийн шийдэгдсэн")
+    
+    # Update payment request status and add to price
+    new_price = task.get("price", 0) + payment_request["amount"]
+    payment_request["status"] = "approved"
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {
+            "$set": {
+                "payment_request": payment_request,
+                "price": new_price
+            }
+        }
+    )
+    
+    return {"success": True, "message": f"Нэмэлт хөлс батлагдлаа. Шинэ үнэ: {new_price:,.0f}₮"}
+
+@api_router.put("/tasks/{task_id}/reject-payment-request")
+async def reject_payment_request(task_id: str, current_user: User = Depends(get_current_user)):
+    """Creator rejects additional payment request"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task["creator_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн task үүсгэгч татгалзах эрхтэй")
+    
+    payment_request = task.get("payment_request")
+    if not payment_request or payment_request["status"] != "pending":
+        raise HTTPException(status_code=400, detail="Нэмэлт хөлсний хүсэлт байхгүй эсвэл аль хэдийн шийдэгдсэн")
+    
+    payment_request["status"] = "rejected"
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {"$set": {"payment_request": payment_request}}
+    )
+    
+    return {"success": True, "message": "Нэмэлт хөлсний хүсэлт татгалзагдлаа. Task үргэлжилнэ."}
+
+@api_router.post("/tasks/{task_id}/add-tip")
+async def add_tip(task_id: str, tip: TipCreate, current_user: User = Depends(get_current_user)):
+    """Creator adds a tip"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task["creator_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн task үүсгэгч тип өгөх эрхтэй")
+    
+    if task["status"] != "completed":
+        raise HTTPException(status_code=400, detail="Зөвхөн дууссан task-д тип өгч болно")
+    
+    # Add tip to price
+    new_price = task.get("price", 0) + tip.amount
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {
+            "$set": {
+                "tip_amount": tip.amount,
+                "price": new_price
+            }
+        }
+    )
+    
+    return {"success": True, "message": f"Тип нэмэгдлээ! Нийт: {new_price:,.0f}₮"}
+
 @api_router.get("/tasks/{task_id}/chat-room")
 async def get_chat_room(task_id: str, current_user: User = Depends(get_current_user)):
     """Get or create chat room for a task"""
