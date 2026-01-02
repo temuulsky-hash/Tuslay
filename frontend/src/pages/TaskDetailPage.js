@@ -166,9 +166,14 @@ const TaskDetailPage = ({ user, token }) => {
 
       <div className="card" style={{ maxWidth: '800px', margin: '0 auto' }}>
         <div className="flex justify-between items-center" style={{ marginBottom: '20px' }}>
-          <div className="flex items-center gap-2">
-            <span style={{ fontSize: '32px' }}>{getCategoryIcon(task.category)}</span>
-            <h2 style={{ fontSize: '24px', fontWeight: 'bold' }}>{task.title}</h2>
+          <div>
+            <div className="flex items-center gap-2" style={{ marginBottom: '8px' }}>
+              <span style={{ fontSize: '32px' }}>{getCategoryIcon(task.category)}</span>
+              <div>
+                <h2 style={{ fontSize: '24px', fontWeight: 'bold', margin: 0 }}>{task.title}</h2>
+                <p style={{ fontSize: '14px', color: '#6b7280', marginTop: '4px' }}>{getCategoryName(task.category)}</p>
+              </div>
+            </div>
           </div>
           <div>
             <span className={`badge badge-${task.status}`} data-testid="task-status-badge">
