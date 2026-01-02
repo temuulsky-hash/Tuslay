@@ -54,6 +54,8 @@ const TaskDetailPage = ({ user, token }) => {
   };
 
   const handleCompleteTask = async () => {
+    if (!window.confirm('Та энэ task дууссан гэж баталгаажуулах уу?')) return;
+    
     setActionLoading(true);
     try {
       const response = await fetch(`${API}/tasks/${taskId}/complete`, {
@@ -63,10 +65,58 @@ const TaskDetailPage = ({ user, token }) => {
 
       if (response.ok) {
         fetchTask();
-        setShowRatingModal(true);
+        // Don't show rating modal yet - wait for payment confirmation
+        if (!task.is_paid) {
+          setShowRatingModal(true);
+        }
       }
     } catch (error) {
       alert('Алдаа гарлаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleMarkPaid = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/mark-paid`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        alert('✅ Төлбөр баталгаажлаа! Helper төлбөр хүлээн авснаа баталгаажуулах хэрэгтэй.');
+        fetchTask();
+      } else {
+        const data = await response.json();
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleConfirmPayment = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/confirm-payment`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        alert('✅ Төлбөр хүлээн авсныг баталгаажууллаа!');
+        fetchTask();
+        setShowRatingModal(true);
+      } else {
+        const data = await response.json();
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
     } finally {
       setActionLoading(false);
     }
