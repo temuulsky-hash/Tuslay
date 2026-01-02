@@ -1,0 +1,261 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { API } from '../App';
+import RatingModal from '../components/RatingModal';
+
+const TaskDetailPage = ({ user, token }) => {
+  const { taskId } = useParams();
+  const navigate = useNavigate();
+  const [task, setTask] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    fetchTask();
+  }, [taskId]);
+
+  const fetchTask = async () => {
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setTask(data);
+      }
+    } catch (error) {
+      console.error('Error fetching task:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAcceptTask = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/accept`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        fetchTask();
+      } else {
+        const data = await response.json();
+        alert(data.detail);
+      }
+    } catch (error) {
+      alert('Алдаа гарлаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCompleteTask = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/complete`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        fetchTask();
+        setShowRatingModal(true);
+      }
+    } catch (error) {
+      alert('Алдаа гарлаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCancelTask = async () => {
+    if (!window.confirm('Та уус тусламжийг цуцлах уу?')) return;
+
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/cancel`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        fetchTask();
+      }
+    } catch (error) {
+      alert('Алдаа гарлаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleOpenChat = async () => {
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/chat-room`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        navigate(`/chat/${data.room_id}`);
+      }
+    } catch (error) {
+      alert('Чат нээх алдаа');
+    }
+  };
+
+  const getCategoryIcon = (category) => {
+    const icons = {
+      shopping: '🛒',
+      moving: '📦',
+      cleaning: '🧹',
+      delivery: '🚚',
+      other: '🔧'
+    };
+    return icons[category] || '🔧';
+  };
+
+  if (loading) {
+    return <div className="loading">Ачааллаж байна...</div>;
+  }
+
+  if (!task) {
+    return (
+      <div className="app-container">
+        <div className="card text-center">
+          <p>Тусламж олдсонгүй</p>
+          <button onClick={() => navigate('/dashboard')} className="btn btn-primary" style={{ marginTop: '16px' }}>
+            Буцах
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const isCreator = task.creator_id === user.id;
+  const isHelper = task.helper_id === user.id;
+  const canAccept = task.status === 'open' && !isCreator;
+  const canComplete = (task.status === 'accepted' || task.status === 'in_progress') && (isCreator || isHelper);
+  const canCancel = task.status === 'open' && isCreator;
+  const canChat = (task.status === 'accepted' || task.status === 'in_progress' || task.status === 'completed') && (isCreator || isHelper);
+
+  return (
+    <div className="app-container">
+      <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+        <div className="flex justify-between items-center">
+          <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Тусламжийн дэлгэрэнгүй</h1>
+          <button onClick={() => navigate('/dashboard')} className="btn btn-secondary btn-sm" data-testid="back-to-dashboard-button">
+            ← Буцах
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div className="flex justify-between items-center" style={{ marginBottom: '20px' }}>
+          <div className="flex items-center gap-2">
+            <span style={{ fontSize: '32px' }}>{getCategoryIcon(task.category)}</span>
+            <h2 style={{ fontSize: '24px', fontWeight: 'bold' }}>{task.title}</h2>
+          </div>
+          <div>
+            <span className={`badge badge-${task.status}`} data-testid="task-status-badge">
+              {task.status === 'open' ? 'Нээлттэй' :
+               task.status === 'accepted' ? 'Хүлээн авсан' :
+               task.status === 'completed' ? 'Дууссан' : 'Цуцлагдсан'}
+            </span>
+          </div>
+        </div>
+
+        <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
+          <p style={{ fontSize: '16px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{task.description}</p>
+        </div>
+
+        <div className="grid grid-2 gap-4" style={{ marginBottom: '20px' }}>
+          <div>
+            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>Төрөл</p>
+            <span className={`badge ${task.is_paid ? 'badge-paid' : 'badge-volunteer'}`} data-testid="task-payment-type">
+              {task.is_paid ? `💰 ${task.price?.toLocaleString()} ₮` : '❤️ Сайн дурын'}
+            </span>
+          </div>
+          <div>
+            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>Байршил</p>
+            <p style={{ fontWeight: '600' }}>📍 {task.location?.address || 'Улаанбаатар'}</p>
+          </div>
+        </div>
+
+        <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
+          <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '8px' }}>Үүсгэгч</p>
+          <div className="flex items-center gap-2">
+            <span style={{ fontSize: '24px' }}>👤</span>
+            <div>
+              <p style={{ fontWeight: '600' }}>{task.creator_name}</p>
+              <p style={{ fontSize: '14px', color: '#6b7280' }}>{task.creator_phone}</p>
+            </div>
+          </div>
+        </div>
+
+        {task.helper_name && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#166534', fontWeight: '600', marginBottom: '8px' }}>Helper</p>
+            <div className="flex items-center gap-2">
+              <span style={{ fontSize: '24px' }}>👨‍🔧</span>
+              <div>
+                <p style={{ fontWeight: '600' }}>{task.helper_name}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {task.is_paid && task.status === 'completed' && isCreator && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>💳 Төлбөр (QPay Mock)</p>
+            <div className="flex items-center gap-2">
+              <span style={{ fontSize: '48px' }}>QR</span>
+              <div>
+                <p>Үнэ: <strong>{task.price?.toLocaleString()} ₮</strong></p>
+                <p style={{ fontSize: '12px', color: '#92400e' }}>QPay аппаар сканнердэж төлнө үү (Mock)</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+          {canAccept && (
+            <button onClick={handleAcceptTask} className="btn btn-primary" disabled={actionLoading} data-testid="accept-task-button">
+              ✅ Тусламж авах
+            </button>
+          )}
+          {canComplete && (
+            <button onClick={handleCompleteTask} className="btn btn-success" disabled={actionLoading} data-testid="complete-task-button">
+              ✔️ Дуусгах
+            </button>
+          )}
+          {canCancel && (
+            <button onClick={handleCancelTask} className="btn btn-danger" disabled={actionLoading} data-testid="cancel-task-button">
+              ❌ Цуцлах
+            </button>
+          )}
+          {canChat && (
+            <button onClick={handleOpenChat} className="btn btn-secondary" data-testid="open-chat-button">
+              💬 Чат
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showRatingModal && (
+        <RatingModal
+          taskId={task.id}
+          reviewedUserId={isCreator ? task.helper_id : task.creator_id}
+          reviewedUserName={isCreator ? task.helper_name : task.creator_name}
+          token={token}
+          onClose={() => setShowRatingModal(false)}
+        />
+      )}
+    </div>
+  );
+};
+
+export default TaskDetailPage;
