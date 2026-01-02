@@ -3,13 +3,24 @@ import React from 'react';
 const TaskCard = ({ task, onClick }) => {
   const getCategoryIcon = (category) => {
     const icons = {
-      shopping: '🛒',
-      moving: '📦',
-      cleaning: '🧹',
+      immediate: '⚡',
       delivery: '🚚',
-      other: '🔧'
+      cleaning: '🧹',
+      personal: '🤝',
+      repair: '🔧'
     };
-    return icons[category] || '🔧';
+    return icons[category] || '📋';
+  };
+
+  const getCategoryName = (category) => {
+    const names = {
+      immediate: 'Ойр зуурын',
+      delivery: 'Хүргэлт',
+      cleaning: 'Цэвэрлэгээ',
+      personal: 'Хувийн',
+      repair: 'Засвар'
+    };
+    return names[category] || category;
   };
 
   const getStatusColor = (status) => {
