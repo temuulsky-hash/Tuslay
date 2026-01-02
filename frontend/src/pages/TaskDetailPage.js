@@ -420,6 +420,58 @@ const TaskDetailPage = ({ user, token }) => {
           </div>
         )}
 
+        {task.is_paid && task.payment_request && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: task.payment_request.status === 'approved' ? '#d1fae5' : task.payment_request.status === 'rejected' ? '#fee2e2' : '#fef3c7', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: task.payment_request.status === 'approved' ? '#065f46' : task.payment_request.status === 'rejected' ? '#991b1b' : '#92400e', fontWeight: '600', marginBottom: '8px' }}>
+              💰 Нэмэлт хөлсний хүсэлт
+            </p>
+            
+            <div style={{ marginBottom: '12px' }}>
+              <p style={{ fontSize: '14px', fontWeight: '600' }}>Дүн: +{task.payment_request.amount?.toLocaleString()} ₮</p>
+              <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>Шалтгаан: {task.payment_request.reason}</p>
+            </div>
+            
+            {task.payment_request.status === 'pending' && isCreator && (
+              <div className="flex gap-2" style={{ marginTop: '12px' }}>
+                <button onClick={handleApprovePaymentRequest} className="btn btn-success btn-sm" disabled={actionLoading}>
+                  ✅ Зөвшөөрөх
+                </button>
+                <button onClick={handleRejectPaymentRequest} className="btn btn-danger btn-sm" disabled={actionLoading}>
+                  ❌ Татгалзах
+                </button>
+              </div>
+            )}
+            
+            {task.payment_request.status === 'pending' && isHelper && (
+              <p style={{ fontSize: '12px', color: '#92400e', marginTop: '8px' }}>
+                Creator шийдвэр гаргахыг хүлээж байна...
+              </p>
+            )}
+            
+            {task.payment_request.status === 'approved' && (
+              <p style={{ fontSize: '12px', color: '#065f46', marginTop: '8px' }}>
+                ✅ Батлагдсан. Нийт үнэ: {task.price?.toLocaleString()} ₮
+              </p>
+            )}
+            
+            {task.payment_request.status === 'rejected' && (
+              <p style={{ fontSize: '12px', color: '#991b1b', marginTop: '8px' }}>
+                ❌ Татгалзагдсан. Task үргэлжилнэ.
+              </p>
+            )}
+          </div>
+        )}
+
+        {task.tip_amount && task.tip_amount > 0 && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>
+              🎁 Тип
+            </p>
+            <p style={{ fontSize: '14px' }}>Creator {task.tip_amount?.toLocaleString()} ₮ тип өгсөн</p>
+            <p style={{ fontSize: '12px', color: '#92400e', marginTop: '4px' }}>Нийт: {task.price?.toLocaleString()} ₮</p>
+          </div>
+        )}
+
         {task.is_paid && task.status === 'completed' && (
           <div style={{ marginBottom: '20px', padding: '16px', background: task.payment_status === 'confirmed' ? '#d1fae5' : '#fef3c7', borderRadius: '8px' }}>
             <p style={{ fontSize: '14px', color: task.payment_status === 'confirmed' ? '#065f46' : '#92400e', fontWeight: '600', marginBottom: '8px' }}>
