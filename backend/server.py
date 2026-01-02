@@ -268,16 +268,39 @@ async def get_me(current_user: User = Depends(get_current_user)):
 @api_router.post("/tasks", response_model=Task)
 async def create_task(task: TaskCreate, current_user: User = Depends(get_current_user)):
     """Create a new task"""
+    
+    # Calculate duration if both times provided
+    duration_hours = None
+    scheduled_start = None
+    scheduled_end = None
+    
+    if task.scheduled_start_time:
+        scheduled_start = datetime.fromisoformat(task.scheduled_start_time.replace('Z', '+00:00'))
+    
+    if task.scheduled_end_time:
+        scheduled_end = datetime.fromisoformat(task.scheduled_end_time.replace('Z', '+00:00'))
+    
+    if scheduled_start and scheduled_end:
+        duration = scheduled_end - scheduled_start
+        duration_hours = duration.total_seconds() / 3600
+    
     task_obj = Task(
-        **task.model_dump(),
+        **task.model_dump(exclude={'scheduled_start_time', 'scheduled_end_time'}),
         creator_id=current_user.id,
         creator_name=current_user.name,
         creator_phone=current_user.phone,
-        original_price=task.price  # Save original price
+        original_price=task.price,  # Save original price
+        scheduled_start_time=scheduled_start,
+        scheduled_end_time=scheduled_end,
+        duration_hours=duration_hours
     )
     
     task_dict = task_obj.model_dump()
     task_dict['created_at'] = task_dict['created_at'].isoformat()
+    if task_dict.get('scheduled_start_time'):
+        task_dict['scheduled_start_time'] = task_dict['scheduled_start_time'].isoformat()
+    if task_dict.get('scheduled_end_time'):
+        task_dict['scheduled_end_time'] = task_dict['scheduled_end_time'].isoformat()
     
     await db.tasks.insert_one(task_dict)
     return task_obj
