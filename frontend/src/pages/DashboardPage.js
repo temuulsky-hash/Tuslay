@@ -105,7 +105,7 @@ const DashboardPage = ({ user, token, onLogout }) => {
           <div>
             <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '600' }}>Категори</label>
             <select className="select" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value })} data-testid="filter-category">
-              {categories.map(cat => (
+              {categoryOptions.map(cat => (
                 <option key={cat.value} value={cat.value}>{cat.label}</option>
               ))}
             </select>
