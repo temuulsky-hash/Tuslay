@@ -283,16 +283,66 @@ const TaskDetailPage = ({ user, token }) => {
           </div>
         )}
 
-        {task.is_paid && task.status === 'completed' && isCreator && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>💳 Төлбөр (QPay Mock)</p>
-            <div className="flex items-center gap-2">
-              <span style={{ fontSize: '48px' }}>QR</span>
+        {task.is_paid && task.status === 'completed' && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: task.payment_status === 'confirmed' ? '#d1fae5' : '#fef3c7', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: task.payment_status === 'confirmed' ? '#065f46' : '#92400e', fontWeight: '600', marginBottom: '8px' }}>
+              💰 Төлбөрийн төлөв
+            </p>
+            
+            {task.payment_status === 'pending' && (
               <div>
+                <p style={{ fontSize: '14px', color: '#92400e', marginBottom: '8px' }}>
+                  ⏳ Төлбөр хүлээгдэж байна
+                </p>
+                <p style={{ fontSize: '12px', color: '#92400e' }}>
+                  {isCreator ? 'Та төлбөр төлсний дараа баталгаажуулна уу.' : 'Creator төлбөр баталгаажуулахыг хүлээж байна.'}
+                </p>
+              </div>
+            )}
+            
+            {task.payment_status === 'paid' && (
+              <div>
+                <p style={{ fontSize: '14px', color: '#92400e', marginBottom: '8px' }}>
+                  ✅ Creator төлсөн гэж баталгаажууллаа
+                </p>
+                <p style={{ fontSize: '12px', color: '#92400e' }}>
+                  {isHelper ? 'Та төлбөр хүлээн авснаа баталгаажуулна уу.' : 'Helper төлбөр хүлээн авснаа баталгаажуулахыг хүлээж байна.'}
+                </p>
+              </div>
+            )}
+            
+            {task.payment_status === 'confirmed' && (
+              <div>
+                <p style={{ fontSize: '14px', color: '#065f46', marginBottom: '8px' }}>
+                  ✅ Төлбөр бүрэн баталгаажлаа
+                </p>
+                <p style={{ fontSize: '12px', color: '#065f46' }}>
+                  Хоёр тал төлбөр баталгаажуулсан. Үнэлгээ өгөх боломжтой.
+                </p>
+              </div>
+            )}
+            
+            <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#6b7280' }}>
                 <p>Үнэ: <strong>{task.price?.toLocaleString()} ₮</strong></p>
-                <p style={{ fontSize: '12px', color: '#92400e' }}>QPay аппаар сканнердэж төлнө үү (Mock)</p>
               </div>
             </div>
+          </div>
+        )}
+
+        {task.is_paid && task.status === 'completed' && isCreator && task.payment_status === 'pending' && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>
+              📝 Төлбөрийн заавар
+            </p>
+            <ol style={{ fontSize: '14px', color: '#92400e', marginLeft: '20px', lineHeight: '1.6' }}>
+              <li>Дараах дансанд мөнгө шилжүүлнэ үү: <strong>{task.creator_phone}</strong></li>
+              <li>Утас эсвэл бэлэн мөнгөөр шууд төлнө үү</li>
+              <li>Төлсний дараа доорх "💰 Төлсөн" товч дарна уу</li>
+            </ol>
+            <p style={{ fontSize: '12px', color: '#92400e', marginTop: '8px', fontStyle: 'italic' }}>
+              * Одоогоор апп дотор төлбөр төлөх систем байхгүй. Үүнийг удахгүй нэмнэ!
+            </p>
           </div>
         )}
 
