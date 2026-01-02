@@ -84,6 +84,7 @@ class Task(BaseModel):
     status: Literal["open", "accepted", "in_progress", "completed", "cancelled"] = "open"
     is_paid: bool
     price: Optional[float] = None
+    payment_status: Literal["pending", "paid", "confirmed"] = "pending"  # Payment confirmation
     creator_id: str
     creator_name: str
     creator_phone: str
@@ -92,6 +93,8 @@ class Task(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     accepted_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
+    paid_at: Optional[datetime] = None  # When creator marked as paid
+    payment_confirmed_at: Optional[datetime] = None  # When helper confirmed
 
 class Review(BaseModel):
     model_config = ConfigDict(extra="ignore")
