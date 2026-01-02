@@ -134,6 +134,7 @@ class TaskCreate(BaseModel):
     title: str
     description: str
     category: str
+    subcategory: str
     location: dict
     is_paid: bool
     price: Optional[float] = None
