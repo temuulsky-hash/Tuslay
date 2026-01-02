@@ -387,6 +387,59 @@ async def cancel_task(task_id: str, current_user: User = Depends(get_current_use
     
     return {"success": True, "message": "Task цуцлагдлаа"}
 
+@api_router.put("/tasks/{task_id}/mark-paid")
+async def mark_task_paid(task_id: str, current_user: User = Depends(get_current_user)):
+    """Creator marks task as paid"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task["status"] != "completed":
+        raise HTTPException(status_code=400, detail="Зөвхөн дууссан task-д төлбөр баталгаажуулах боломжтой")
+    
+    if task["creator_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн task үүсгэгч төлбөр баталгаажуулах эрхтэй")
+    
+    if not task["is_paid"]:
+        raise HTTPException(status_code=400, detail="Энэ task төлбөргүй байна")
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {
+            "$set": {
+                "payment_status": "paid",
+                "paid_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    return {"success": True, "message": "Төлбөр баталгаажлаа"}
+
+@api_router.put("/tasks/{task_id}/confirm-payment")
+async def confirm_payment(task_id: str, current_user: User = Depends(get_current_user)):
+    """Helper confirms payment received"""
+    task = await db.tasks.find_one({"id": task_id})
+    if not task:
+        raise HTTPException(status_code=404, detail="Task олдсонгүй")
+    
+    if task.get("helper_id") != current_user.id:
+        raise HTTPException(status_code=403, detail="Зөвхөн helper төлбөр баталгаажуулах эрхтэй")
+    
+    if task.get("payment_status") != "paid":
+        raise HTTPException(status_code=400, detail="Creator эхлээд төлсөн гэж баталгаажуулах ёстой")
+    
+    await db.tasks.update_one(
+        {"id": task_id},
+        {
+            "$set": {
+                "payment_status": "confirmed",
+                "payment_confirmed_at": datetime.now(timezone.utc).isoformat()
+            }
+        }
+    )
+    
+    return {"success": True, "message": "Төлбөр хүлээн авсныг баталгаажууллаа"}
+
 @api_router.get("/tasks/{task_id}/chat-room")
 async def get_chat_room(task_id: str, current_user: User = Depends(get_current_user)):
     """Get or create chat room for a task"""
