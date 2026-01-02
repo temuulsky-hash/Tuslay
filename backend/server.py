@@ -357,6 +357,10 @@ async def get_task(task_id: str, current_user: User = Depends(get_current_user))
         task['paid_at'] = datetime.fromisoformat(task['paid_at'])
     if task.get('payment_confirmed_at') and isinstance(task['payment_confirmed_at'], str):
         task['payment_confirmed_at'] = datetime.fromisoformat(task['payment_confirmed_at'])
+    if task.get('scheduled_start_time') and isinstance(task['scheduled_start_time'], str):
+        task['scheduled_start_time'] = datetime.fromisoformat(task['scheduled_start_time'])
+    if task.get('scheduled_end_time') and isinstance(task['scheduled_end_time'], str):
+        task['scheduled_end_time'] = datetime.fromisoformat(task['scheduled_end_time'])
     
     # Hide phone number if task is not accepted yet and user is not the creator or helper
     if task['status'] == 'open' and task['creator_id'] != current_user.id:
