@@ -357,6 +357,21 @@ const TaskDetailPage = ({ user, token }) => {
               ✔️ Дуусгах
             </button>
           )}
+          {canMarkPaid && (
+            <button onClick={handleMarkPaid} className="btn btn-primary" disabled={actionLoading} data-testid="mark-paid-button">
+              💰 Төлсөн
+            </button>
+          )}
+          {canConfirmPayment && (
+            <button onClick={handleConfirmPayment} className="btn btn-success" disabled={actionLoading} data-testid="confirm-payment-button">
+              ✅ Төлбөр хүлээн авсан
+            </button>
+          )}
+          {canRate && (
+            <button onClick={() => setShowRatingModal(true)} className="btn btn-primary" data-testid="rate-button">
+              ⭐ Үнэлгээ өгөх
+            </button>
+          )}
           {canCancel && (
             <button onClick={handleCancelTask} className="btn btn-danger" disabled={actionLoading} data-testid="cancel-task-button">
               ❌ Цуцлах
