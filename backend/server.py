@@ -294,7 +294,8 @@ async def create_task(task: TaskCreate, current_user: User = Depends(get_current
         original_price=task.price,  # Save original price
         scheduled_start_time=scheduled_start,
         scheduled_end_time=scheduled_end,
-        duration_hours=duration_hours
+        duration_hours=duration_hours,
+        urgency=task.urgency or "flexible"
     )
     
     task_dict = task_obj.model_dump()
