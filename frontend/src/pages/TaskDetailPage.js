@@ -322,6 +322,8 @@ const TaskDetailPage = ({ user, token }) => {
   const canMarkPaid = task.status === 'completed' && isCreator && task.is_paid && task.payment_status === 'pending';
   const canConfirmPayment = task.status === 'completed' && isHelper && task.is_paid && task.payment_status === 'paid';
   const canRate = task.status === 'completed' && (!task.is_paid || task.payment_status === 'confirmed');
+  const canRequestPayment = (task.status === 'accepted' || task.status === 'in_progress') && isHelper && task.is_paid && !task.payment_request;
+  const canAddTip = task.status === 'completed' && isCreator && task.is_paid;
 
   return (
     <div className="app-container">
