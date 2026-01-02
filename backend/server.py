@@ -267,7 +267,8 @@ async def create_task(task: TaskCreate, current_user: User = Depends(get_current
         **task.model_dump(),
         creator_id=current_user.id,
         creator_name=current_user.name,
-        creator_phone=current_user.phone
+        creator_phone=current_user.phone,
+        original_price=task.price  # Save original price
     )
     
     task_dict = task_obj.model_dump()
