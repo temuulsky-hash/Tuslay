@@ -60,7 +60,9 @@ const CreateTaskPage = ({ user, token }) => {
       price: '',
       from_address: '',
       to_address: '',
-      address: ''
+      address: '',
+      scheduled_start_time: '',
+      scheduled_end_time: ''
     });
   };
 
