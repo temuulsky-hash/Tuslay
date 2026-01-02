@@ -109,13 +109,24 @@ const TaskDetailPage = ({ user, token }) => {
 
   const getCategoryIcon = (category) => {
     const icons = {
-      shopping: '🛒',
-      moving: '📦',
-      cleaning: '🧹',
+      immediate: '⚡',
       delivery: '🚚',
-      other: '🔧'
+      cleaning: '🧹',
+      personal: '🤝',
+      repair: '🔧'
     };
-    return icons[category] || '🔧';
+    return icons[category] || '📋';
+  };
+
+  const getCategoryName = (category) => {
+    const names = {
+      immediate: 'Ойр зуурын даалгавар',
+      delivery: 'Хүргэлт, зөөвөрлөлт',
+      cleaning: 'Гэр ахуйн цэвэрлэгээ',
+      personal: 'Хувийн тусламж',
+      repair: 'Засвар үйлчилгээ'
+    };
+    return names[category] || category;
   };
 
   if (loading) {
