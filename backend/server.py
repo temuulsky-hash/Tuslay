@@ -502,6 +502,13 @@ async def create_review(review: ReviewCreate, current_user: User = Depends(get_c
     if task["status"] != "completed":
         raise HTTPException(status_code=400, detail="Зөвхөн дууссан task-д үнэлгээ өгч болно")
     
+    # Check if task is paid and payment is confirmed
+    if task.get("is_paid") and task.get("payment_status") != "confirmed":
+        raise HTTPException(
+            status_code=400, 
+            detail="Төлбөртэй task-д үнэлгээ өгөхийн өмнө төлбөр баталгаажсан байх ёстой"
+        )
+    
     # Check if already reviewed
     existing = await db.reviews.find_one({"task_id": review.task_id, "reviewer_id": current_user.id})
     if existing:
