@@ -207,7 +207,13 @@ const TaskDetailPage = ({ user, token }) => {
             <span style={{ fontSize: '24px' }}>👤</span>
             <div>
               <p style={{ fontWeight: '600' }}>{task.creator_name}</p>
-              <p style={{ fontSize: '14px', color: '#6b7280' }}>{task.creator_phone}</p>
+              {(task.status !== 'open' || isCreator) ? (
+                <p style={{ fontSize: '14px', color: '#6b7280' }}>{task.creator_phone}</p>
+              ) : (
+                <p style={{ fontSize: '14px', color: '#9ca3af', fontStyle: 'italic' }}>
+                  {task.creator_phone === '***-****' ? '🔒 Тусламж авсны дараа харагдана' : task.creator_phone}
+                </p>
+              )}
             </div>
           </div>
         </div>
