@@ -510,6 +510,64 @@ async def root():
 async def health():
     return {"status": "healthy"}
 
+@api_router.get("/categories")
+async def get_categories():
+    """Get all available service categories"""
+    categories = {
+        "immediate": {
+            "name": "Ойр зуурын даалгавар",
+            "icon": "⚡",
+            "subcategories": [
+                {"value": "food_medicine", "label": "Хүнс, эм авч өгөх"},
+                {"value": "document_delivery", "label": "Баримт бичиг хүргэх"},
+                {"value": "shopping", "label": "Дэлгүүрээс бараа авчрах"},
+                {"value": "receive_package", "label": "Захиалга хүлээж авах"}
+            ]
+        },
+        "delivery": {
+            "name": "Хүргэлт, зөөвөрлөлт",
+            "icon": "🚚",
+            "subcategories": [
+                {"value": "light_cargo", "label": "Хөнгөн ачаа зөөх"},
+                {"value": "furniture_moving", "label": "Тавилга өргөх, шилжүүлэх"},
+                {"value": "order_transport", "label": "Захиалгын бараа зөөвөрлөх"},
+                {"value": "other_transport", "label": "Бусад тээвэр ба зөөвөр"}
+            ]
+        },
+        "cleaning": {
+            "name": "Гэр ахуйн цэвэрлэгээ тусламж",
+            "icon": "🧹",
+            "subcategories": [
+                {"value": "house_cleaning", "label": "Гэр, граж г.м цэвэрлэх, цэгцэлэх"},
+                {"value": "trash_disposal", "label": "Хог ачих, хаях"},
+                {"value": "window_cleaning", "label": "Цонх угааж арчих"},
+                {"value": "other_cleaning", "label": "Бусад цэвэрлэгээ"}
+            ]
+        },
+        "personal": {
+            "name": "Хувийн тусламж",
+            "icon": "🤝",
+            "subcategories": [
+                {"value": "waiting_line", "label": "Дараалалд зогсох"},
+                {"value": "pickup_someone", "label": "Хэн нэгнийг тосож угтаж авах"},
+                {"value": "temporary_help", "label": "Түр туслах (1-2 цаг)"},
+                {"value": "other_personal", "label": "Бусад тусламж"}
+            ]
+        },
+        "repair": {
+            "name": "Засвар үйлчилгээ",
+            "icon": "🔧",
+            "subcategories": [
+                {"value": "home_repair", "label": "Гэрийн жижиг дотоод засвар"},
+                {"value": "drilling_mounting", "label": "Хана таазанд өрөмдөж тогтоох"},
+                {"value": "plumbing", "label": "Сангийн засвар"},
+                {"value": "electrical", "label": "Цахилгааны засвар"},
+                {"value": "other_repair", "label": "Бусад засвар"}
+            ]
+        }
+    }
+    return categories
+
 # Include the router
 app.include_router(api_router)
 
