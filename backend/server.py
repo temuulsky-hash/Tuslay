@@ -145,6 +145,13 @@ class TaskCreate(BaseModel):
     is_paid: bool
     price: Optional[float] = None
 
+class PaymentRequestCreate(BaseModel):
+    amount: float
+    reason: str
+
+class TipCreate(BaseModel):
+    amount: float
+
 class ReviewCreate(BaseModel):
     task_id: str
     reviewed_user_id: str
