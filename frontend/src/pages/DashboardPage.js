@@ -51,13 +51,12 @@ const DashboardPage = ({ user, token, onLogout }) => {
     }
   };
 
-  const categories = [
+  const categoryOptions = [
     { value: '', label: 'Бүгд' },
-    { value: 'shopping', label: '🛒 Худалдаа' },
-    { value: 'moving', label: '📦 Нүүлгэн шилжүүлэлт' },
-    { value: 'cleaning', label: '🧹 Цэвэрлэгээ' },
-    { value: 'delivery', label: '🚚 Хүргэлт' },
-    { value: 'other', label: '🔧 Бусад' }
+    ...Object.entries(categories).map(([key, cat]) => ({
+      value: key,
+      label: `${cat.icon} ${cat.name}`
+    }))
   ];
 
   return (
