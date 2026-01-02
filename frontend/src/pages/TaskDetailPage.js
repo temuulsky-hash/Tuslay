@@ -391,6 +391,58 @@ const TaskDetailPage = ({ user, token }) => {
           </div>
         )}
 
+        {/* Schedule Time */}
+        {(task.scheduled_start_time || task.scheduled_end_time) && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#166534', fontWeight: '600', marginBottom: '12px' }}>🕐 Хугацааны мэдээлэл</p>
+            <div style={{ display: 'grid', gridTemplateColumns: task.scheduled_start_time && task.scheduled_end_time ? '1fr auto 1fr' : '1fr', gap: '12px', alignItems: 'center' }}>
+              {task.scheduled_start_time && (
+                <div>
+                  <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Эхлэх</p>
+                  <p style={{ fontWeight: '600', color: '#166534' }}>
+                    📅 {new Date(task.scheduled_start_time).toLocaleDateString('mn-MN', { 
+                      year: 'numeric', month: 'long', day: 'numeric' 
+                    })}
+                  </p>
+                  <p style={{ fontSize: '14px', color: '#166534', marginTop: '2px' }}>
+                    🕐 {new Date(task.scheduled_start_time).toLocaleTimeString('mn-MN', { 
+                      hour: '2-digit', minute: '2-digit' 
+                    })}
+                  </p>
+                </div>
+              )}
+              
+              {task.scheduled_start_time && task.scheduled_end_time && (
+                <div style={{ fontSize: '20px', color: '#16a34a' }}>→</div>
+              )}
+              
+              {task.scheduled_end_time && (
+                <div>
+                  <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Дуусах</p>
+                  <p style={{ fontWeight: '600', color: '#166534' }}>
+                    📅 {new Date(task.scheduled_end_time).toLocaleDateString('mn-MN', { 
+                      year: 'numeric', month: 'long', day: 'numeric' 
+                    })}
+                  </p>
+                  <p style={{ fontSize: '14px', color: '#166534', marginTop: '2px' }}>
+                    🕐 {new Date(task.scheduled_end_time).toLocaleTimeString('mn-MN', { 
+                      hour: '2-digit', minute: '2-digit' 
+                    })}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            {task.duration_hours && (
+              <div style={{ marginTop: '12px', padding: '8px 12px', background: '#dcfce7', borderRadius: '6px' }}>
+                <p style={{ fontSize: '13px', color: '#166534' }}>
+                  ⏱️ Үргэлжлэх хугацаа: {task.duration_hours.toFixed(1)} цаг
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
         <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
           <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '8px' }}>Үүсгэгч</p>
           <div className="flex items-center gap-2">
