@@ -85,7 +85,9 @@ const CreateTaskPage = ({ user, token }) => {
         subcategory: selectedSubcategory,
         is_paid: formData.is_paid,
         price: formData.is_paid ? parseFloat(formData.price) : null,
-        location
+        location,
+        scheduled_start_time: formData.scheduled_start_time || null,
+        scheduled_end_time: formData.scheduled_end_time || null
       };
 
       const response = await fetch(`${API}/tasks`, {
