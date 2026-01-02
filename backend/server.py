@@ -80,11 +80,14 @@ class Task(BaseModel):
     description: str
     category: str  # Main category
     subcategory: str  # Subcategory within main category
-    location: dict  # {"lat": 0.0, "lng": 0.0, "address": ""}
+    location: dict  # {"lat": 0.0, "lng": 0.0, "address": "", "from_address": "", "to_address": ""}
     status: Literal["open", "accepted", "in_progress", "completed", "cancelled"] = "open"
     is_paid: bool
     price: Optional[float] = None
+    original_price: Optional[float] = None  # Original agreed price
+    tip_amount: Optional[float] = None  # Tip from creator
     payment_status: Literal["pending", "paid", "confirmed"] = "pending"  # Payment confirmation
+    payment_request: Optional[dict] = None  # {"amount": float, "reason": str, "status": "pending/approved/rejected", "requested_at": str}
     creator_id: str
     creator_name: str
     creator_phone: str
