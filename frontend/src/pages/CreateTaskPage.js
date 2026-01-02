@@ -331,6 +331,60 @@ const CreateTaskPage = ({ user, token }) => {
                 </div>
               )}
 
+              {/* Schedule Time Section */}
+              <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
+                <p style={{ fontWeight: '600', marginBottom: '12px', color: '#166534', fontSize: '16px' }}>
+                  🕐 Хугацааны мэдээлэл
+                </p>
+                
+                <div className="grid grid-2 gap-4" style={{ marginBottom: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>
+                      Эхлэх огноо ба цаг
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="input"
+                      value={formData.scheduled_start_time}
+                      onChange={(e) => setFormData({ ...formData, scheduled_start_time: e.target.value })}
+                      data-testid="start-time-input"
+                      style={{ fontSize: '14px' }}
+                    />
+                  </div>
+                  
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>
+                      Дуусах огноо ба цаг
+                    </label>
+                    <input
+                      type="datetime-local"
+                      className="input"
+                      value={formData.scheduled_end_time}
+                      onChange={(e) => setFormData({ ...formData, scheduled_end_time: e.target.value })}
+                      data-testid="end-time-input"
+                      style={{ fontSize: '14px' }}
+                    />
+                  </div>
+                </div>
+
+                {formData.scheduled_start_time && formData.scheduled_end_time && (
+                  <div style={{ padding: '8px 12px', background: '#dcfce7', borderRadius: '6px' }}>
+                    <p style={{ fontSize: '13px', color: '#166534' }}>
+                      ⏱️ Үргэлжлэх хугацаа: {(() => {
+                        const start = new Date(formData.scheduled_start_time);
+                        const end = new Date(formData.scheduled_end_time);
+                        const hours = ((end - start) / (1000 * 60 * 60)).toFixed(1);
+                        return `${hours} цаг`;
+                      })()}
+                    </p>
+                  </div>
+                )}
+
+                <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>
+                  Хугацаа зааж өгөхгүй бол ямар ч үед хийгдэнэ
+                </p>
+              </div>
+
               <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                   <input
