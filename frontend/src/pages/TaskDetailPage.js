@@ -126,6 +126,119 @@ const TaskDetailPage = ({ user, token }) => {
     }
   };
 
+  const handleRequestAdditionalPayment = async () => {
+    if (!paymentRequestData.amount || !paymentRequestData.reason) {
+      alert('Дүн болон шалтгааныг бөглөнө үү');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/request-additional-payment`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          amount: parseFloat(paymentRequestData.amount),
+          reason: paymentRequestData.reason
+        })
+      });
+
+      if (response.ok) {
+        alert('✅ Нэмэлт хөлсний хүсэлт илгээгдлээ!');
+        setShowPaymentRequestModal(false);
+        setPaymentRequestData({ amount: '', reason: '' });
+        fetchTask();
+      } else {
+        const data = await response.json();
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleApprovePaymentRequest = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/approve-payment-request`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        alert(data.message);
+        fetchTask();
+      } else {
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRejectPaymentRequest = async () => {
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/reject-payment-request`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        alert(data.message);
+        fetchTask();
+      } else {
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAddTip = async () => {
+    if (!tipAmount) {
+      alert('Типийн дүнг оруулна уу');
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const response = await fetch(`${API}/tasks/${taskId}/add-tip`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ amount: parseFloat(tipAmount) })
+      });
+
+      const data = await response.json();
+      if (response.ok) {
+        alert(data.message);
+        setShowTipModal(false);
+        setTipAmount('');
+        fetchTask();
+      } else {
+        alert(data.detail || 'Алдаа гарлаа');
+      }
+    } catch (error) {
+      alert('Холболтын алдаа');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleCancelTask = async () => {
     if (!window.confirm('Та уус тусламжийг цуцлах уу?')) return;
 
