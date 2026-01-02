@@ -254,6 +254,24 @@ const TaskDetailPage = ({ user, token }) => {
           </div>
         </div>
 
+        {/* Delivery addresses */}
+        {task.location?.from_address && task.location?.to_address && (
+          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
+            <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '12px' }}>🚚 Хүргэлтийн мэдээлэл</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Хаанаас</p>
+                <p style={{ fontWeight: '600', color: '#1e40af' }}>📍 {task.location.from_address}</p>
+              </div>
+              <div style={{ fontSize: '20px', color: '#667eea' }}>→</div>
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Хаашаа</p>
+                <p style={{ fontWeight: '600', color: '#1e40af' }}>📍 {task.location.to_address}</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
           <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '8px' }}>Үүсгэгч</p>
           <div className="flex items-center gap-2">
