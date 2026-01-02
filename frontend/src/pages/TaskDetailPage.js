@@ -246,7 +246,7 @@ const TaskDetailPage = ({ user, token }) => {
         <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
           {canAccept && (
             <button onClick={handleAcceptTask} className="btn btn-primary" disabled={actionLoading} data-testid="accept-task-button">
-              ✅ Тусламж авах
+              🤝 Тусламж өгөх
             </button>
           )}
           {canComplete && (
