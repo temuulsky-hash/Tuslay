@@ -13,7 +13,20 @@ const DashboardPage = ({ user, token, onLogout }) => {
 
   useEffect(() => {
     fetchTasks();
+    fetchCategories();
   }, [filter]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch(`${API}/categories`);
+      if (response.ok) {
+        const data = await response.json();
+        setCategories(data);
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+    }
+  };
 
   const fetchTasks = async () => {
     setLoading(true);
