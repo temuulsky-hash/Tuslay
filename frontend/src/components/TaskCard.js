@@ -43,7 +43,10 @@ const TaskCard = ({ task, onClick }) => {
       <div className="flex justify-between items-start" style={{ marginBottom: '12px' }}>
         <div className="flex items-center gap-2">
           <span style={{ fontSize: '24px' }}>{getCategoryIcon(task.category)}</span>
-          <h3 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>{task.title}</h3>
+          <div>
+            <h3 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>{task.title}</h3>
+            <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>{getCategoryName(task.category)}</p>
+          </div>
         </div>
         <span 
           className={`badge badge-${task.status}`}
