@@ -546,6 +546,11 @@ const TaskDetailPage = ({ user, token }) => {
               ✔️ Дуусгах
             </button>
           )}
+          {canRequestPayment && (
+            <button onClick={() => setShowPaymentRequestModal(true)} className="btn btn-primary" data-testid="request-payment-button">
+              💰 Нэмэлт хөлс хүсэх
+            </button>
+          )}
           {canMarkPaid && (
             <button onClick={handleMarkPaid} className="btn btn-primary" disabled={actionLoading} data-testid="mark-paid-button">
               💰 Төлсөн
@@ -554,6 +559,11 @@ const TaskDetailPage = ({ user, token }) => {
           {canConfirmPayment && (
             <button onClick={handleConfirmPayment} className="btn btn-success" disabled={actionLoading} data-testid="confirm-payment-button">
               ✅ Төлбөр хүлээн авсан
+            </button>
+          )}
+          {canAddTip && (
+            <button onClick={() => setShowTipModal(true)} className="btn btn-secondary" data-testid="add-tip-button">
+              🎁 Тип өгөх
             </button>
           )}
           {canRate && (
