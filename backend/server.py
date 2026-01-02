@@ -148,6 +148,7 @@ class TaskCreate(BaseModel):
     location: dict
     is_paid: bool
     price: Optional[float] = None
+    urgency: Optional[str] = "flexible"  # urgent, soon, scheduled, flexible
     scheduled_start_time: Optional[str] = None  # ISO format datetime string
     scheduled_end_time: Optional[str] = None  # ISO format datetime string
 
