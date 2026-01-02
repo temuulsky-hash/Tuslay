@@ -88,6 +88,9 @@ class Task(BaseModel):
     tip_amount: Optional[float] = None  # Tip from creator
     payment_status: Literal["pending", "paid", "confirmed"] = "pending"  # Payment confirmation
     payment_request: Optional[dict] = None  # {"amount": float, "reason": str, "status": "pending/approved/rejected", "requested_at": str}
+    scheduled_start_time: Optional[datetime] = None  # When task should start
+    scheduled_end_time: Optional[datetime] = None  # When task should end
+    duration_hours: Optional[float] = None  # Duration in hours
     creator_id: str
     creator_name: str
     creator_phone: str
