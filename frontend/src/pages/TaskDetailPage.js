@@ -593,6 +593,140 @@ const TaskDetailPage = ({ user, token }) => {
           onClose={() => setShowRatingModal(false)}
         />
       )}
+
+      {showPaymentRequestModal && (
+        <div 
+          style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            background: 'rgba(0,0,0,0.7)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px'
+          }}
+          onClick={() => setShowPaymentRequestModal(false)}
+        >
+          <div 
+            className="card" 
+            style={{ maxWidth: '500px', width: '100%' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px' }}>
+              💰 Нэмэлт хөлс хүсэх
+            </h2>
+            <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '14px' }}>
+              Хэрэв ажлын явцад нэмэлт хүндрэл гарсан бол нэмэлт хөлс хүсч болно.
+            </p>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Дүн (₮) *</label>
+              <input
+                type="number"
+                className="input"
+                placeholder="20000"
+                value={paymentRequestData.amount}
+                onChange={(e) => setPaymentRequestData({ ...paymentRequestData, amount: e.target.value })}
+                min="0"
+              />
+            </div>
+
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Шалтгаан *</label>
+              <textarea
+                className="textarea"
+                placeholder="Нэмэлт хүндрэл гарсан шалтгааныг бичнэ үү..."
+                value={paymentRequestData.reason}
+                onChange={(e) => setPaymentRequestData({ ...paymentRequestData, reason: e.target.value })}
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button 
+                onClick={() => setShowPaymentRequestModal(false)} 
+                className="btn btn-secondary" 
+                style={{ flex: 1 }}
+              >
+                Болих
+              </button>
+              <button 
+                onClick={handleRequestAdditionalPayment} 
+                className="btn btn-primary" 
+                style={{ flex: 1 }}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Илгээж байна...' : 'Илгээх'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTipModal && (
+        <div 
+          style={{ 
+            position: 'fixed', 
+            top: 0, 
+            left: 0, 
+            right: 0, 
+            bottom: 0, 
+            background: 'rgba(0,0,0,0.7)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px'
+          }}
+          onClick={() => setShowTipModal(false)}
+        >
+          <div 
+            className="card" 
+            style={{ maxWidth: '400px', width: '100%' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px' }}>
+              🎁 Тип өгөх
+            </h2>
+            <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '14px' }}>
+              Хэрэв та сэтгэл хангалуун бол нэмэлт тип өгч болно.
+            </p>
+            
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Дүн (₮) *</label>
+              <input
+                type="number"
+                className="input"
+                placeholder="10000"
+                value={tipAmount}
+                onChange={(e) => setTipAmount(e.target.value)}
+                min="0"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button 
+                onClick={() => setShowTipModal(false)} 
+                className="btn btn-secondary" 
+                style={{ flex: 1 }}
+              >
+                Болих
+              </button>
+              <button 
+                onClick={handleAddTip} 
+                className="btn btn-primary" 
+                style={{ flex: 1 }}
+                disabled={actionLoading}
+              >
+                {actionLoading ? 'Нэмж байна...' : 'Өгөх'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
