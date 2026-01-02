@@ -282,7 +282,7 @@ async def get_tasks(
     
     tasks = await db.tasks.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
     
-    # Convert ISO strings back to datetime
+    # Convert ISO strings back to datetime and hide phone numbers
     for task in tasks:
         if isinstance(task.get('created_at'), str):
             task['created_at'] = datetime.fromisoformat(task['created_at'])
@@ -290,6 +290,10 @@ async def get_tasks(
             task['accepted_at'] = datetime.fromisoformat(task['accepted_at'])
         if task.get('completed_at') and isinstance(task['completed_at'], str):
             task['completed_at'] = datetime.fromisoformat(task['completed_at'])
+        
+        # Hide phone number if task is not accepted yet and user is not the creator
+        if task['status'] == 'open' and task['creator_id'] != current_user.id:
+            task['creator_phone'] = '***-****'
     
     return tasks
 
