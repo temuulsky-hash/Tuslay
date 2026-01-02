@@ -312,6 +312,10 @@ async def get_task(task_id: str, current_user: User = Depends(get_current_user))
     if task.get('completed_at') and isinstance(task['completed_at'], str):
         task['completed_at'] = datetime.fromisoformat(task['completed_at'])
     
+    # Hide phone number if task is not accepted yet and user is not the creator or helper
+    if task['status'] == 'open' and task['creator_id'] != current_user.id:
+        task['creator_phone'] = '***-****'
+    
     return Task(**task)
 
 @api_router.put("/tasks/{task_id}/accept")
