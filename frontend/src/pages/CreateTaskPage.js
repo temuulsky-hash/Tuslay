@@ -12,6 +12,8 @@ const CreateTaskPage = ({ user, token }) => {
     subcategory: '',
     is_paid: false,
     price: '',
+    from_address: '',
+    to_address: '',
     address: ''
   });
   const [loading, setLoading] = useState(false);
@@ -39,11 +41,13 @@ const CreateTaskPage = ({ user, token }) => {
     setLoading(true);
 
     try {
-      // Mock location - in production, get from GPS or address geocoding
+      // Location data
       const location = {
         lat: 47.9184,
         lng: 106.9177,
-        address: formData.address || 'Улаанбаатар'
+        address: formData.address || 'Улаанбаатар',
+        from_address: formData.from_address || null,
+        to_address: formData.to_address || null
       };
 
       const taskData = {
@@ -81,6 +85,7 @@ const CreateTaskPage = ({ user, token }) => {
 
   const selectedCategory = categories[formData.category];
   const subcategories = selectedCategory?.subcategories || [];
+  const isDeliveryCategory = formData.category === 'delivery';
 
   return (
     <div className="app-container">
@@ -105,59 +110,94 @@ const CreateTaskPage = ({ user, token }) => {
             <label style={{ display: 'block', marginBottom: '12px', fontWeight: '600', fontSize: '16px' }}>Үндсэн категори сонгох *</label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
               {Object.entries(categories).map(([key, cat]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, category: key, subcategory: '' })}
-                  style={{
-                    padding: '16px',
-                    border: formData.category === key ? '3px solid #667eea' : '2px solid #e5e7eb',
-                    borderRadius: '12px',
-                    background: formData.category === key ? '#f0f9ff' : 'white',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    textAlign: 'center'
-                  }}
-                  data-testid={`category-${key}`}
-                >
-                  <div style={{ fontSize: '32px', marginBottom: '8px' }}>{cat.icon}</div>
-                  <div style={{ fontWeight: '600', fontSize: '14px', color: '#374151' }}>{cat.name}</div>
-                </button>
+                <div key={key}>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, category: key, subcategory: '' })}
+                    style={{
+                      width: '100%',
+                      padding: '16px',
+                      border: formData.category === key ? '3px solid #667eea' : '2px solid #e5e7eb',
+                      borderRadius: '12px',
+                      background: formData.category === key ? '#f0f9ff' : 'white',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                      textAlign: 'center'
+                    }}
+                    data-testid={`category-${key}`}
+                  >
+                    <div style={{ fontSize: '32px', marginBottom: '8px' }}>{cat.icon}</div>
+                    <div style={{ fontWeight: '600', fontSize: '14px', color: '#374151' }}>{cat.name}</div>
+                  </button>
+                  
+                  {/* Subcategories immediately under selected category */}
+                  {formData.category === key && (
+                    <div style={{ marginTop: '12px', padding: '12px', background: '#f9fafb', borderRadius: '8px' }}>
+                      <p style={{ fontSize: '12px', fontWeight: '600', color: '#6b7280', marginBottom: '8px' }}>Дэд ангилал:</p>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {subcategories.map((sub) => (
+                          <button
+                            key={sub.value}
+                            type="button"
+                            onClick={() => setFormData({ ...formData, subcategory: sub.value })}
+                            style={{
+                              padding: '8px 12px',
+                              border: formData.subcategory === sub.value ? '2px solid #667eea' : '1px solid #d1d5db',
+                              borderRadius: '6px',
+                              background: formData.subcategory === sub.value ? '#667eea' : 'white',
+                              color: formData.subcategory === sub.value ? 'white' : '#374151',
+                              cursor: 'pointer',
+                              transition: 'all 0.2s',
+                              textAlign: 'left',
+                              fontSize: '13px',
+                              fontWeight: formData.subcategory === sub.value ? '600' : '500'
+                            }}
+                            data-testid={`subcategory-${sub.value}`}
+                          >
+                            {sub.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           </div>
 
-          {formData.category && (
-            <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '12px' }}>
-              <label style={{ display: 'block', marginBottom: '12px', fontWeight: '600', fontSize: '16px' }}>Дэд ангилал сонгох *</label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {subcategories.map((sub) => (
-                  <button
-                    key={sub.value}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, subcategory: sub.value })}
-                    style={{
-                      padding: '12px 16px',
-                      border: formData.subcategory === sub.value ? '2px solid #667eea' : '1px solid #d1d5db',
-                      borderRadius: '8px',
-                      background: formData.subcategory === sub.value ? '#667eea' : 'white',
-                      color: formData.subcategory === sub.value ? 'white' : '#374151',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      textAlign: 'left',
-                      fontWeight: formData.subcategory === sub.value ? '600' : '500'
-                    }}
-                    data-testid={`subcategory-${sub.value}`}
-                  >
-                    {sub.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {formData.subcategory && (
             <>
+              {/* Delivery category - From/To addresses */}
+              {isDeliveryCategory && (
+                <div style={{ marginBottom: '16px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
+                  <p style={{ fontWeight: '600', marginBottom: '12px', color: '#1e40af' }}>🚚 Хүргэлтийн мэдээлэл</p>
+                  <div style={{ marginBottom: '12px' }}>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>Хаанаас авах *</label>
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="Жнь: Барс маркет, СБД"
+                      value={formData.from_address}
+                      onChange={(e) => setFormData({ ...formData, from_address: e.target.value })}
+                      required
+                      data-testid="from-address-input"
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>Хаашаа хүргэх *</label>
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="Жнь: Баянзүрх дүүрэг, 3-р хороо"
+                      value={formData.to_address}
+                      onChange={(e) => setFormData({ ...formData, to_address: e.target.value })}
+                      required
+                      data-testid="to-address-input"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div style={{ marginBottom: '16px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Гарчиг *</label>
                 <input
@@ -179,22 +219,25 @@ const CreateTaskPage = ({ user, token }) => {
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   required
+                  style={{ minHeight: '120px' }}
                   data-testid="task-description-input"
                 />
               </div>
 
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Хаяг</label>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Жнь: СБД, 3-р хороо"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  data-testid="task-address-input"
-                />
-                <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>GPS байршил автоматаар нэмэгдэнэ</p>
-              </div>
+              {!isDeliveryCategory && (
+                <div style={{ marginBottom: '16px' }}>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Хаяг</label>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="Жнь: СБД, 3-р хороо"
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    data-testid="task-address-input"
+                  />
+                  <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>GPS байршил автоматаар нэмэгдэнэ</p>
+                </div>
+              )}
 
               <div style={{ marginBottom: '16px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
