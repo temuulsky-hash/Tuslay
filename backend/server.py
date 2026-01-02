@@ -78,7 +78,8 @@ class Task(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     title: str
     description: str
-    category: str  # "shopping", "moving", "cleaning", "delivery", "other"
+    category: str  # Main category
+    subcategory: str  # Subcategory within main category
     location: dict  # {"lat": 0.0, "lng": 0.0, "address": ""}
     status: Literal["open", "accepted", "in_progress", "completed", "cancelled"] = "open"
     is_paid: bool
