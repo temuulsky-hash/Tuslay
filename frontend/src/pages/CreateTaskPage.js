@@ -5,11 +5,12 @@ import { API } from '../App';
 const CreateTaskPage = ({ user, token }) => {
   const navigate = useNavigate();
   const [categories, setCategories] = useState({});
+  const [step, setStep] = useState(1); // 1: category selection, 2: task form
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: '',
-    subcategory: '',
     is_paid: false,
     price: '',
     from_address: '',
@@ -35,13 +36,38 @@ const CreateTaskPage = ({ user, token }) => {
     }
   };
 
+  const handleCategorySelect = (categoryKey) => {
+    setSelectedCategory(categoryKey);
+    setSelectedSubcategory('');
+  };
+
+  const handleSubcategorySelect = (subcategoryValue) => {
+    setSelectedSubcategory(subcategoryValue);
+    // Move to step 2 (form) after subcategory selection
+    setStep(2);
+  };
+
+  const handleBackToCategories = () => {
+    setStep(1);
+    setSelectedCategory('');
+    setSelectedSubcategory('');
+    setFormData({
+      title: '',
+      description: '',
+      is_paid: false,
+      price: '',
+      from_address: '',
+      to_address: '',
+      address: ''
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      // Location data
       const location = {
         lat: 47.9184,
         lng: 106.9177,
@@ -53,8 +79,8 @@ const CreateTaskPage = ({ user, token }) => {
       const taskData = {
         title: formData.title,
         description: formData.description,
-        category: formData.category,
-        subcategory: formData.subcategory,
+        category: selectedCategory,
+        subcategory: selectedSubcategory,
         is_paid: formData.is_paid,
         price: formData.is_paid ? parseFloat(formData.price) : null,
         location
@@ -83,12 +109,15 @@ const CreateTaskPage = ({ user, token }) => {
     }
   };
 
-  const selectedCategory = categories[formData.category];
-  const subcategories = selectedCategory?.subcategories || [];
-  const isDeliveryCategory = formData.category === 'delivery';
+  const categoryData = categories[selectedCategory];
+  const subcategories = categoryData?.subcategories || [];
+  const isDeliveryCategory = selectedCategory === 'delivery';
+  const categoryName = categoryData?.name || '';
+  const subcategoryName = subcategories.find(s => s.value === selectedSubcategory)?.label || '';
 
   return (
     <div className="app-container">
+      {/* Header */}
       <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
         <div className="flex justify-between items-center">
           <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Тусламж хүсэх</h1>
@@ -98,79 +127,136 @@ const CreateTaskPage = ({ user, token }) => {
         </div>
       </div>
 
-      <div className="card" style={{ maxWidth: '700px', margin: '0 auto' }}>
-        {error && (
-          <div style={{ background: '#fee2e2', color: '#991b1b', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '12px', fontWeight: '600', fontSize: '16px' }}>Үндсэн категори сонгох *</label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-              {Object.entries(categories).map(([key, cat]) => (
-                <div key={key}>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, category: key, subcategory: '' })}
-                    style={{
-                      width: '100%',
-                      padding: '16px',
-                      border: formData.category === key ? '3px solid #667eea' : '2px solid #e5e7eb',
-                      borderRadius: '12px',
-                      background: formData.category === key ? '#f0f9ff' : 'white',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      textAlign: 'center'
-                    }}
-                    data-testid={`category-${key}`}
-                  >
-                    <div style={{ fontSize: '32px', marginBottom: '8px' }}>{cat.icon}</div>
-                    <div style={{ fontWeight: '600', fontSize: '14px', color: '#374151' }}>{cat.name}</div>
-                  </button>
-                  
-                  {/* Subcategories immediately under selected category */}
-                  {formData.category === key && (
-                    <div style={{ marginTop: '12px', padding: '12px', background: '#f9fafb', borderRadius: '8px' }}>
-                      <p style={{ fontSize: '12px', fontWeight: '600', color: '#6b7280', marginBottom: '8px' }}>Дэд ангилал:</p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                        {subcategories.map((sub) => (
-                          <button
-                            key={sub.value}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, subcategory: sub.value })}
-                            style={{
-                              padding: '8px 12px',
-                              border: formData.subcategory === sub.value ? '2px solid #667eea' : '1px solid #d1d5db',
-                              borderRadius: '6px',
-                              background: formData.subcategory === sub.value ? '#667eea' : 'white',
-                              color: formData.subcategory === sub.value ? 'white' : '#374151',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                              textAlign: 'left',
-                              fontSize: '13px',
-                              fontWeight: formData.subcategory === sub.value ? '600' : '500'
-                            }}
-                            data-testid={`subcategory-${sub.value}`}
-                          >
-                            {sub.label}
-                          </button>
-                        ))}
-                      </div>
+      {/* STEP 1: Category Selection */}
+      {step === 1 && (
+        <div className="card" style={{ maxWidth: '900px', margin: '0 auto' }}>
+          <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '20px', textAlign: 'center' }}>
+            Үндсэн категори сонгох
+          </h2>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
+            {Object.entries(categories).map(([key, cat]) => (
+              <div key={key}>
+                <button
+                  type="button"
+                  onClick={() => handleCategorySelect(key)}
+                  style={{
+                    width: '100%',
+                    padding: '20px',
+                    border: selectedCategory === key ? '3px solid #667eea' : '2px solid #e5e7eb',
+                    borderRadius: '12px',
+                    background: selectedCategory === key ? '#f0f9ff' : 'white',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                    textAlign: 'center'
+                  }}
+                  data-testid={`category-${key}`}
+                >
+                  <div style={{ fontSize: '48px', marginBottom: '12px' }}>{cat.icon}</div>
+                  <div style={{ fontWeight: '600', fontSize: '16px', color: '#374151' }}>{cat.name}</div>
+                </button>
+                
+                {/* Subcategories immediately under selected category */}
+                {selectedCategory === key && (
+                  <div style={{ marginTop: '16px', padding: '16px', background: '#f9fafb', borderRadius: '12px', border: '2px solid #667eea' }}>
+                    <p style={{ fontSize: '14px', fontWeight: '600', color: '#667eea', marginBottom: '12px', textAlign: 'center' }}>
+                      Дэд ангилал сонгох:
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {subcategories.map((sub) => (
+                        <button
+                          key={sub.value}
+                          type="button"
+                          onClick={() => handleSubcategorySelect(sub.value)}
+                          style={{
+                            padding: '12px 16px',
+                            border: '2px solid #667eea',
+                            borderRadius: '8px',
+                            background: 'white',
+                            color: '#667eea',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            textAlign: 'left',
+                            fontSize: '14px',
+                            fontWeight: '600'
+                          }}
+                          onMouseOver={(e) => {
+                            e.target.style.background = '#667eea';
+                            e.target.style.color = 'white';
+                          }}
+                          onMouseOut={(e) => {
+                            e.target.style.background = 'white';
+                            e.target.style.color = '#667eea';
+                          }}
+                          data-testid={`subcategory-${sub.value}`}
+                        >
+                          {sub.label}
+                        </button>
+                      ))}
                     </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
+        </div>
+      )}
 
-          {formData.subcategory && (
-            <>
-              {/* Delivery category - From/To addresses */}
+      {/* STEP 2: Task Form (New Window Style) */}
+      {step === 2 && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(102, 126, 234, 0.95)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px',
+          zIndex: 1000,
+          overflowY: 'auto'
+        }}>
+          <div className="card" style={{ maxWidth: '700px', width: '100%', maxHeight: '90vh', overflowY: 'auto', margin: '20px' }}>
+            {/* Form Header */}
+            <div style={{ borderBottom: '2px solid #e5e7eb', paddingBottom: '16px', marginBottom: '20px' }}>
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
+                    Ажлын даалгавар бүртгэх
+                  </h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span style={{ padding: '4px 12px', background: '#f0f9ff', color: '#667eea', borderRadius: '12px', fontSize: '14px', fontWeight: '600' }}>
+                      {categoryData?.icon} {categoryName}
+                    </span>
+                    <span style={{ color: '#9ca3af' }}>→</span>
+                    <span style={{ padding: '4px 12px', background: '#f0fdf4', color: '#166534', borderRadius: '12px', fontSize: '14px', fontWeight: '600' }}>
+                      {subcategoryName}
+                    </span>
+                  </div>
+                </div>
+                <button 
+                  onClick={handleBackToCategories} 
+                  className="btn btn-secondary btn-sm"
+                  style={{ minWidth: 'auto' }}
+                >
+                  ← Буцах
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div style={{ background: '#fee2e2', color: '#991b1b', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              {/* Delivery addresses */}
               {isDeliveryCategory && (
-                <div style={{ marginBottom: '16px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
-                  <p style={{ fontWeight: '600', marginBottom: '12px', color: '#1e40af' }}>🚚 Хүргэлтийн мэдээлэл</p>
+                <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
+                  <p style={{ fontWeight: '600', marginBottom: '12px', color: '#1e40af', fontSize: '16px' }}>🚚 Хүргэлтийн мэдээлэл</p>
                   <div style={{ marginBottom: '12px' }}>
                     <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>Хаанаас авах *</label>
                     <input
@@ -239,7 +325,7 @@ const CreateTaskPage = ({ user, token }) => {
                 </div>
               )}
 
-              <div style={{ marginBottom: '16px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
+              <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                   <input
                     type="checkbox"
@@ -268,13 +354,30 @@ const CreateTaskPage = ({ user, token }) => {
                 )}
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading} data-testid="submit-task-button">
-                {loading ? 'Үүсгэж байна...' : '✅ Тусламж нэмэх'}
-              </button>
-            </>
-          )}
-        </form>
-      </div>
+              <div className="flex gap-2">
+                <button 
+                  type="button" 
+                  onClick={handleBackToCategories} 
+                  className="btn btn-secondary" 
+                  style={{ flex: 1 }}
+                  disabled={loading}
+                >
+                  Буцах
+                </button>
+                <button 
+                  type="submit" 
+                  className="btn btn-primary" 
+                  style={{ flex: 2 }} 
+                  disabled={loading} 
+                  data-testid="submit-task-button"
+                >
+                  {loading ? 'Үүсгэж байна...' : '✅ Тусламж нэмэх'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
