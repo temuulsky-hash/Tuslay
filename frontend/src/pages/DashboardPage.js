@@ -9,6 +9,7 @@ const DashboardPage = ({ user, token, onLogout }) => {
   const [filter, setFilter] = useState({ status: 'open', category: '', is_paid: null });
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState('list'); // 'list' or 'map'
+  const [categories, setCategories] = useState({});
 
   useEffect(() => {
     fetchTasks();
