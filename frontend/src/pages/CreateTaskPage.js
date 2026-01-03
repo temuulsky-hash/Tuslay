@@ -16,6 +16,7 @@ const CreateTaskPage = ({ user, token }) => {
     from_address: '',
     to_address: '',
     address: '',
+    urgency_type: 'urgent', // 'urgent' or 'scheduled'
     scheduled_start_time: '',
     scheduled_end_time: ''
   });
