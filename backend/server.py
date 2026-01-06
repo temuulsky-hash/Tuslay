@@ -745,58 +745,154 @@ async def health():
 
 @api_router.get("/categories")
 async def get_categories():
-    """Get all available service categories"""
+    """Get all available service categories - 3 level structure"""
     categories = {
-        "immediate": {
-            "name": "Ойр зуурын даалгавар",
-            "icon": "⚡",
-            "subcategories": [
-                {"value": "food_medicine", "label": "Хүнс, эм авч өгөх"},
-                {"value": "document_delivery", "label": "Баримт бичиг хүргэх"},
-                {"value": "shopping", "label": "Дэлгүүрээс бараа авчрах"},
-                {"value": "receive_package", "label": "Захиалга хүлээж авах"}
-            ]
+        "daily_urgent": {
+            "name": "Өдөр тутмын яаралтай хэрэгцээ",
+            "icon": "🚨",
+            "description": "Яаралтай шийдвэрлэх шаардлагатай үйлчилгээнүүд",
+            "sub_scopes": {
+                "roadside": {
+                    "name": "Зам дээрх тусламж",
+                    "icon": "🚗",
+                    "services": [
+                        {"value": "battery_jump", "label": "Машин асаах (battery jump)"},
+                        {"value": "tire_change", "label": "Дугуй солих"},
+                        {"value": "fuel_delivery", "label": "Түлш хүргэлт"},
+                        {"value": "tow_truck", "label": "Чирэх (tow truck)"},
+                        {"value": "cold_start", "label": "Хүйтэнд асаалт"}
+                    ]
+                },
+                "home_repair": {
+                    "name": "Гэрийн жижиг засвар",
+                    "icon": "🔧",
+                    "services": [
+                        {"value": "electrical", "label": "Цахилгаан (унтраалга, гэрэл)"},
+                        {"value": "plumbing", "label": "Ус, сантехник"},
+                        {"value": "lock_door", "label": "Хаалга, цоож"},
+                        {"value": "glass_replace", "label": "Шил солих"}
+                    ]
+                },
+                "cleaning": {
+                    "name": "Цэвэрлэгээ",
+                    "icon": "🧹",
+                    "services": [
+                        {"value": "apartment", "label": "Орон сууц"},
+                        {"value": "office", "label": "Оффис"},
+                        {"value": "rental", "label": "Түрээсийн байр"},
+                        {"value": "commercial", "label": "Үйлчилгээний газрууд"}
+                    ]
+                }
+            }
         },
-        "delivery": {
-            "name": "Хүргэлт, зөөвөрлөлт",
-            "icon": "🚚",
-            "subcategories": [
-                {"value": "light_cargo", "label": "Хөнгөн ачаа зөөх"},
-                {"value": "furniture_moving", "label": "Тавилга өргөх, шилжүүлэх"},
-                {"value": "order_transport", "label": "Захиалгын бараа зөөвөрлөх"},
-                {"value": "other_transport", "label": "Бусад тээвэр ба зөөвөр"}
-            ]
+        "urban_services": {
+            "name": "Хотын амьдралтай холбоотой үйлчилгээ",
+            "icon": "🏙️",
+            "description": "Хотод амьдрахад хэрэгтэй үйлчилгээнүүд",
+            "sub_scopes": {
+                "moving_delivery": {
+                    "name": "Нүүлгэлт, ачаа зөөвөр",
+                    "icon": "📦",
+                    "services": [
+                        {"value": "small_moving", "label": "Жижиг нүүлгэлт"},
+                        {"value": "furniture_moving", "label": "Тавилга зөөх"},
+                        {"value": "marketplace_delivery", "label": "Marketplace delivery helper"}
+                    ]
+                },
+                "handyman": {
+                    "name": "Гар ур чадварын үйлчилгээ",
+                    "icon": "🛠️",
+                    "services": [
+                        {"value": "furniture_assembly", "label": "Тавилга угсралт"},
+                        {"value": "curtain_rod", "label": "Хөшиг, карниз"},
+                        {"value": "tv_router_install", "label": "TV, router суурилуулалт"},
+                        {"value": "wall_mounting", "label": "Хана таазанд юм тогтоох"}
+                    ]
+                },
+                "childcare": {
+                    "name": "Хүүхэд асрах / асрагч",
+                    "icon": "👶",
+                    "services": [
+                        {"value": "hourly", "label": "Цагаар"},
+                        {"value": "daily", "label": "Өдөр өнжүүлэх маягаар"}
+                    ]
+                }
+            }
         },
-        "cleaning": {
-            "name": "Гэр ахуйн цэвэрлэгээ тусламж",
-            "icon": "🧹",
-            "subcategories": [
-                {"value": "house_cleaning", "label": "Гэр, граж г.м цэвэрлэх, цэгцэлэх"},
-                {"value": "trash_disposal", "label": "Хог ачих, хаях"},
-                {"value": "window_cleaning", "label": "Цонх угааж арчих"},
-                {"value": "other_cleaning", "label": "Бусад цэвэрлэгээ"}
-            ]
+        "health_safety": {
+            "name": "Эрүүл мэнд, аюулгүй байдал",
+            "icon": "🏥",
+            "description": "Эрүүл мэндтэй холбоотой тусламж",
+            "sub_scopes": {
+                "elderly_care": {
+                    "name": "Асаргаа, сувилахуйн тусламж",
+                    "icon": "👵",
+                    "services": [
+                        {"value": "elderly_care", "label": "Ахмад настны асаргаа"},
+                        {"value": "temp_caregiver", "label": "Түр сувилагч"},
+                        {"value": "medicine_pickup", "label": "Эм тариа авч өгөх"}
+                    ]
+                },
+                "hospital_transport": {
+                    "name": "Эмнэлэгт хүргэх / хамт явах",
+                    "icon": "🚑",
+                    "services": [
+                        {"value": "elderly_disabled", "label": "Хөгшид, хөгжлийн бэрхшээлтэй иргэд"},
+                        {"value": "countryside_visitor", "label": "Хөдөө орон нутгаас хотод ирсэн хүмүүс"}
+                    ]
+                }
+            }
         },
-        "personal": {
-            "name": "Хувийн тусламж",
-            "icon": "🤝",
-            "subcategories": [
-                {"value": "waiting_line", "label": "Дараалалд зогсох"},
-                {"value": "pickup_someone", "label": "Хэн нэгнийг тосож угтаж авах"},
-                {"value": "temporary_help", "label": "Түр туслах (1-2 цаг)"},
-                {"value": "other_personal", "label": "Бусад тусламж"}
-            ]
+        "business_b2b": {
+            "name": "Бизнес & B2B туслах үйлчилгээ",
+            "icon": "💼",
+            "description": "Бизнест зориулсан үйлчилгээнүүд",
+            "sub_scopes": {
+                "temp_staff": {
+                    "name": "Бизнесийн \"түр туслах\"",
+                    "icon": "👷",
+                    "services": [
+                        {"value": "packing", "label": "Бараа савлах"},
+                        {"value": "inventory", "label": "Тооллого"},
+                        {"value": "event_staff", "label": "Event staff"},
+                        {"value": "warehouse", "label": "Warehouse helper"}
+                    ]
+                },
+                "documentation": {
+                    "name": "Баримт бичиг, бичиг цаас",
+                    "icon": "📋",
+                    "services": [
+                        {"value": "queue_waiting", "label": "Төрийн байгууллагын дараалалд зогсох"},
+                        {"value": "document_prep", "label": "Материал бүрдүүлэх"}
+                    ]
+                }
+            }
         },
-        "repair": {
-            "name": "Засвар үйлчилгээ",
-            "icon": "🔧",
-            "subcategories": [
-                {"value": "home_repair", "label": "Гэрийн жижиг дотоод засвар"},
-                {"value": "drilling_mounting", "label": "Хана таазанд өрөмдөж тогтоох"},
-                {"value": "plumbing", "label": "Сангийн засвар"},
-                {"value": "electrical", "label": "Цахилгааны засвар"},
-                {"value": "other_repair", "label": "Бусад засвар"}
-            ]
+        "digital_youth": {
+            "name": "Дижитал & залууст зориулсан",
+            "icon": "💻",
+            "description": "Технологи болон залууст зориулсан",
+            "sub_scopes": {
+                "it_help": {
+                    "name": "IT жижиг тусламж",
+                    "icon": "🖥️",
+                    "services": [
+                        {"value": "printer_setup", "label": "Printer тохируулах"},
+                        {"value": "wifi_fix", "label": "Wi-Fi засах"},
+                        {"value": "software_install", "label": "Программ хангамж суулгах"},
+                        {"value": "app_email_setup", "label": "App / email тохируулах"}
+                    ]
+                },
+                "online_help": {
+                    "name": "Онлайн туслах",
+                    "icon": "✍️",
+                    "services": [
+                        {"value": "cv_writing", "label": "CV бичих"},
+                        {"value": "form_filling", "label": "Form бөглөх"},
+                        {"value": "translation", "label": "Орчуулга, бичвэр"}
+                    ]
+                }
+            }
         }
     }
     return categories
