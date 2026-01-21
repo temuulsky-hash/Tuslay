@@ -71,7 +71,7 @@ const DashboardPage = ({ user, token, onLogout }) => {
       <div className="header">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="header-title">Tuslay</h1>
+            <h1 className="header-title">Tuslay24</h1>
             <p className="header-subtitle">Сайн байна уу, {user.name}!</p>
           </div>
           <div className="flex gap-2">

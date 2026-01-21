@@ -761,7 +761,7 @@ async def get_categories():
 
 @api_router.get("/")
 async def root():
-    return {"message": "Tuslay API - Real help marketplace", "version": "2.0.0"}
+    return {"message": "Tuslay24 API - Real help marketplace", "version": "2.0.0"}
 
 @api_router.get("/health")
 async def health():

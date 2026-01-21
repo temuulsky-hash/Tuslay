@@ -109,7 +109,7 @@ const AuthPage = ({ onLogin }) => {
             color: 'var(--primary)',
             marginBottom: '8px'
           }}>
-            Tuslay
+            Tuslay24
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
             Нэг товших. Бодит тусламж.

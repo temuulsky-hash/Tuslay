@@ -61,7 +61,7 @@ function App() {
     return (
       <div className="loading" style={{ minHeight: '100vh' }}>
         <div className="flex flex-col items-center gap-3">
-          <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--primary)' }}>Tuslay</div>
+          <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--primary)' }}>Tuslay24</div>
           <p>Ачааллаж байна...</p>
         </div>
       </div>
