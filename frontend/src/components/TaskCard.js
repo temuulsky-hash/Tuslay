@@ -1,90 +1,144 @@
 import React from 'react';
+import { MapPin, User, Home, Truck, Sparkles, Car, ShoppingBag } from 'lucide-react';
 
-const TaskCard = ({ task, onClick }) => {
-  const getCategoryIcon = (category) => {
-    const icons = {
-      immediate: '⚡',
-      delivery: '🚚',
-      cleaning: '🧹',
-      personal: '🤝',
-      repair: '🔧'
+const categoryIcons = {
+  home_repair: Home,
+  delivery: Truck,
+  cleaning: Sparkles,
+  auto_help: Car,
+  store_pickup: ShoppingBag
+};
+
+const categoryColors = {
+  home_repair: '#0F766E',
+  delivery: '#EA580C',
+  cleaning: '#3B82F6',
+  auto_help: '#10B981',
+  store_pickup: '#8B5CF6'
+};
+
+const TaskCard = ({ task, categories, onClick }) => {
+  const IconComponent = categoryIcons[task.category] || Home;
+  const color = categoryColors[task.category] || '#0F766E';
+  const categoryName = categories?.[task.category]?.name || task.category;
+  
+  const subcategoryLabel = categories?.[task.category]?.subcategories?.find(
+    s => s.value === task.subcategory
+  )?.label || task.subcategory;
+
+  const getStatusBadge = (status) => {
+    const styles = {
+      open: { bg: '#DBEAFE', color: '#1E40AF', text: 'Нээлттэй' },
+      accepted: { bg: '#FEF3C7', color: '#92400E', text: 'Хүлээн авсан' },
+      completed: { bg: '#D1FAE5', color: '#065F46', text: 'Дууссан' },
+      cancelled: { bg: '#FEE2E2', color: '#991B1B', text: 'Цуцлагдсан' }
     };
-    return icons[category] || '📋';
+    return styles[status] || styles.open;
   };
 
-  const getCategoryName = (category) => {
-    const names = {
-      immediate: 'Ойр зуурын',
-      delivery: 'Хүргэлт',
-      cleaning: 'Цэвэрлэгээ',
-      personal: 'Хувийн',
-      repair: 'Засвар'
-    };
-    return names[category] || category;
-  };
-
-  const getStatusColor = (status) => {
-    const colors = {
-      open: '#3b82f6',
-      accepted: '#f59e0b',
-      completed: '#10b981',
-      cancelled: '#ef4444'
-    };
-    return colors[status] || '#6b7280';
-  };
+  const statusStyle = getStatusBadge(task.status);
 
   return (
     <div 
-      className="card" 
-      onClick={onClick} 
-      style={{ cursor: 'pointer', transition: 'all 0.3s ease' }}
+      className="task-card animate-fade-in" 
+      onClick={onClick}
       data-testid={`task-card-${task.id}`}
     >
+      {/* Header */}
       <div className="flex justify-between items-start" style={{ marginBottom: '12px' }}>
-        <div className="flex items-center gap-2">
-          <span style={{ fontSize: '24px' }}>{getCategoryIcon(task.category)}</span>
+        <div className="flex items-center gap-3">
+          <div style={{ 
+            width: '44px', 
+            height: '44px', 
+            borderRadius: '12px', 
+            background: `${color}15`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            <IconComponent size={22} color={color} strokeWidth={1.5} />
+          </div>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>{task.title}</h3>
-            <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>{getCategoryName(task.category)}</p>
+            <h3 style={{ 
+              fontSize: '16px', 
+              fontWeight: '600', 
+              margin: 0,
+              color: 'var(--text-primary)',
+              lineHeight: 1.3
+            }}>
+              {task.title}
+            </h3>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              {subcategoryLabel}
+            </p>
           </div>
         </div>
         <span 
-          className={`badge badge-${task.status}`}
-          style={{ backgroundColor: getStatusColor(task.status), color: 'white' }}
+          style={{ 
+            padding: '4px 10px', 
+            borderRadius: '20px', 
+            fontSize: '12px',
+            fontWeight: '600',
+            background: statusStyle.bg,
+            color: statusStyle.color
+          }}
         >
-          {task.status === 'open' ? 'Нээлттэй' :
-           task.status === 'accepted' ? 'Хүлээсэн' :
-           task.status === 'completed' ? 'Дууссан' : 'Цуцлагдсан'}
+          {statusStyle.text}
         </span>
       </div>
 
+      {/* Description */}
       <p style={{ 
-        color: '#6b7280', 
+        color: 'var(--text-secondary)', 
         fontSize: '14px', 
-        marginBottom: '12px',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
+        marginBottom: '14px',
+        lineHeight: 1.5,
         display: '-webkit-box',
         WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical'
+        WebkitBoxOrient: 'vertical',
+        overflow: 'hidden'
       }}>
         {task.description}
       </p>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-        <span className={`badge ${task.is_paid ? 'badge-paid' : 'badge-volunteer'}`}>
-          {task.is_paid ? `💰 ${task.price?.toLocaleString()} ₮` : '❤️ Сайн дурын'}
+      {/* Footer */}
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        paddingTop: '12px',
+        borderTop: '1px solid var(--border)'
+      }}>
+        <span style={{ 
+          padding: '4px 12px', 
+          borderRadius: '20px', 
+          fontSize: '13px',
+          fontWeight: '600',
+          background: task.is_paid ? '#D1FAE5' : '#EDE9FE',
+          color: task.is_paid ? '#065F46' : '#5B21B6'
+        }}>
+          {task.is_paid ? `${task.price?.toLocaleString()}₮` : 'Сайн дурын'}
         </span>
-        <span style={{ fontSize: '12px', color: '#9ca3af' }}>
-          📍 {task.location?.address || 'Улаанбаатар'}
+        <span className="flex items-center gap-1" style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+          <MapPin size={14} />
+          {task.location?.address || 'Улаанбаатар'}
         </span>
       </div>
 
-      <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e5e7eb' }}>
-        <div className="flex items-center gap-2">
-          <span style={{ fontSize: '16px' }}>👤</span>
-          <span style={{ fontSize: '14px', fontWeight: '500' }}>{task.creator_name}</span>
+      {/* Creator */}
+      <div className="flex items-center gap-2" style={{ marginTop: '12px' }}>
+        <div style={{
+          width: '28px',
+          height: '28px',
+          borderRadius: '50%',
+          background: 'var(--background-subtle)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          <User size={14} color="var(--text-muted)" />
         </div>
+        <span style={{ fontSize: '14px', fontWeight: '500' }}>{task.creator_name}</span>
       </div>
     </div>
   );
