@@ -151,6 +151,10 @@ class RegisterRequest(BaseModel):
     phone: str
     name: str
     role: Literal["helper", "seeker", "both"] = "both"
+    helper_categories: List[str] = []
+
+class UpdateHelperCategories(BaseModel):
+    helper_categories: List[str]
 
 class TaskCreate(BaseModel):
     title: str
