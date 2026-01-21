@@ -105,6 +105,10 @@ function App() {
           path="/settings" 
           element={token && user ? <SettingsPage user={user} token={token} onUserUpdate={updateUser} /> : <Navigate to="/auth" />} 
         />
+        <Route 
+          path="/notifications" 
+          element={token && user ? <NotificationsPage user={user} token={token} /> : <Navigate to="/auth" />} 
+        />
         <Route path="/" element={<Navigate to={token ? "/dashboard" : "/auth"} />} />
       </Routes>
     </BrowserRouter>
