@@ -7,6 +7,7 @@ import CreateTaskPage from './pages/CreateTaskPage';
 import TaskDetailPage from './pages/TaskDetailPage';
 import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
@@ -57,6 +58,10 @@ function App() {
     setUser(null);
   };
 
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
   if (loading) {
     return (
       <div className="loading" style={{ minHeight: '100vh' }}>
@@ -94,6 +99,10 @@ function App() {
         <Route 
           path="/profile/:userId" 
           element={token && user ? <ProfilePage token={token} currentUser={user} /> : <Navigate to="/auth" />} 
+        />
+        <Route 
+          path="/settings" 
+          element={token && user ? <SettingsPage user={user} token={token} onUserUpdate={updateUser} /> : <Navigate to="/auth" />} 
         />
         <Route path="/" element={<Navigate to={token ? "/dashboard" : "/auth"} />} />
       </Routes>
