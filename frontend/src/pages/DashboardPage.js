@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { API } from '../App';
 import TaskCard from '../components/TaskCard';
 import NotificationDropdown from '../components/NotificationDropdown';
-import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter, Bell, Settings } from 'lucide-react';
+import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter, Bell, Settings, Clock } from 'lucide-react';
 
 const categoryIcons = {
   home_repair: Home,
   delivery: Truck,
   cleaning: Sparkles,
   auto_help: Car,
-  store_pickup: ShoppingBag
+  store_pickup: ShoppingBag,
+  hourly_jobs: Clock
 };
 
 const DashboardPage = ({ user, token, onLogout }) => {
