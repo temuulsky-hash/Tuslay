@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API } from '../App';
 import TaskCard from '../components/TaskCard';
-import NotificationDropdown from '../components/NotificationDropdown';
 import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter, Bell, Settings, Clock } from 'lucide-react';
 
 const categoryIcons = {
@@ -22,7 +21,6 @@ const DashboardPage = ({ user, token, onLogout }) => {
   const [categories, setCategories] = useState({});
   const [showFilters, setShowFilters] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     fetchTasks();
