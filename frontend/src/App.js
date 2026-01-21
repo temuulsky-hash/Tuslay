@@ -14,10 +14,13 @@ export const API = `${BACKEND_URL}/api`;
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (token) {
       fetchCurrentUser();
+    } else {
+      setLoading(false);
     }
   }, [token]);
 
@@ -37,6 +40,8 @@ function App() {
     } catch (error) {
       console.error('Error fetching user:', error);
       logout();
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -51,6 +56,17 @@ function App() {
     setToken(null);
     setUser(null);
   };
+
+  if (loading) {
+    return (
+      <div className="loading" style={{ minHeight: '100vh' }}>
+        <div className="flex flex-col items-center gap-3">
+          <div style={{ fontSize: '32px', fontWeight: '800', color: 'var(--primary)' }}>Tuslay</div>
+          <p>Ачааллаж байна...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <BrowserRouter>
