@@ -272,6 +272,58 @@ async def register(request: RegisterRequest):
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
+@api_router.put("/auth/helper-categories")
+async def update_helper_categories(request: UpdateHelperCategories, current_user: User = Depends(get_current_user)):
+    """Update helper's preferred categories"""
+    await db.users.update_one(
+        {"id": current_user.id},
+        {"$set": {"helper_categories": request.helper_categories}}
+    )
+    return {"success": True, "message": "Категориуд шинэчлэгдлээ", "helper_categories": request.helper_categories}
+
+# ===================== NOTIFICATION ENDPOINTS =====================
+
+@api_router.get("/notifications")
+async def get_notifications(current_user: User = Depends(get_current_user)):
+    """Get user's notifications"""
+    notifications = await db.notifications.find(
+        {"user_id": current_user.id},
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(50)
+    
+    for notif in notifications:
+        if isinstance(notif.get('created_at'), str):
+            notif['created_at'] = datetime.fromisoformat(notif['created_at'])
+    
+    return notifications
+
+@api_router.get("/notifications/unread-count")
+async def get_unread_count(current_user: User = Depends(get_current_user)):
+    """Get count of unread notifications"""
+    count = await db.notifications.count_documents({
+        "user_id": current_user.id,
+        "is_read": False
+    })
+    return {"count": count}
+
+@api_router.put("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str, current_user: User = Depends(get_current_user)):
+    """Mark a notification as read"""
+    await db.notifications.update_one(
+        {"id": notification_id, "user_id": current_user.id},
+        {"$set": {"is_read": True}}
+    )
+    return {"success": True}
+
+@api_router.put("/notifications/read-all")
+async def mark_all_notifications_read(current_user: User = Depends(get_current_user)):
+    """Mark all notifications as read"""
+    await db.notifications.update_many(
+        {"user_id": current_user.id, "is_read": False},
+        {"$set": {"is_read": True}}
+    )
+    return {"success": True}
+
 # ===================== TASK ENDPOINTS =====================
 
 @api_router.post("/tasks", response_model=Task)
