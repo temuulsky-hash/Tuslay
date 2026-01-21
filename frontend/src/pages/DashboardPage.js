@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API } from '../App';
 import TaskCard from '../components/TaskCard';
-import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter } from 'lucide-react';
+import NotificationDropdown from '../components/NotificationDropdown';
+import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter, Bell, Settings } from 'lucide-react';
 
 const categoryIcons = {
   home_repair: Home,
@@ -19,10 +20,17 @@ const DashboardPage = ({ user, token, onLogout }) => {
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState({});
   const [showFilters, setShowFilters] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
     fetchTasks();
     fetchCategories();
+    fetchUnreadCount();
+    
+    // Poll for new notifications every 30 seconds
+    const interval = setInterval(fetchUnreadCount, 30000);
+    return () => clearInterval(interval);
   }, [filter]);
 
   const fetchCategories = async () => {
@@ -60,10 +68,26 @@ const DashboardPage = ({ user, token, onLogout }) => {
     }
   };
 
+  const fetchUnreadCount = async () => {
+    try {
+      const response = await fetch(`${API}/notifications/unread-count`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setUnreadCount(data.count);
+      }
+    } catch (error) {
+      console.error('Error fetching unread count:', error);
+    }
+  };
+
   const getCategoryIcon = (key) => {
     const IconComponent = categoryIcons[key] || Home;
     return IconComponent;
   };
+
+  const isHelper = user.role === 'helper' || user.role === 'both';
 
   return (
     <div className="app-container">
@@ -74,7 +98,60 @@ const DashboardPage = ({ user, token, onLogout }) => {
             <h1 className="header-title">Tuslay24</h1>
             <p className="header-subtitle">Сайн байна уу, {user.name}!</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
+            {/* Notifications Bell */}
+            {isHelper && (
+              <div style={{ position: 'relative' }}>
+                <button 
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="btn btn-ghost btn-sm" 
+                  data-testid="notifications-button"
+                  style={{ position: 'relative' }}
+                >
+                  <Bell size={20} />
+                  {unreadCount > 0 && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '2px',
+                      right: '2px',
+                      width: '18px',
+                      height: '18px',
+                      borderRadius: '50%',
+                      background: 'var(--error)',
+                      color: 'white',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+                
+                {showNotifications && (
+                  <NotificationDropdown 
+                    token={token}
+                    categories={categories}
+                    onClose={() => setShowNotifications(false)}
+                    onNotificationRead={fetchUnreadCount}
+                  />
+                )}
+              </div>
+            )}
+            
+            {/* Settings for helper categories */}
+            {isHelper && (
+              <button 
+                onClick={() => navigate('/settings')} 
+                className="btn btn-ghost btn-sm" 
+                data-testid="settings-button"
+              >
+                <Settings size={20} />
+              </button>
+            )}
+            
             <button 
               onClick={() => navigate('/profile/' + user.id)} 
               className="btn btn-ghost btn-sm" 
@@ -93,6 +170,32 @@ const DashboardPage = ({ user, token, onLogout }) => {
           </div>
         </div>
       </div>
+
+      {/* Helper Categories Info */}
+      {isHelper && user.helper_categories && user.helper_categories.length > 0 && (
+        <div className="info-box info-box-primary" style={{ marginBottom: '20px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--primary)', marginBottom: '8px', fontWeight: '600' }}>
+            🔔 Мэдэгдэл авах категориуд:
+          </p>
+          <div className="flex gap-2 flex-wrap">
+            {user.helper_categories.map(catKey => (
+              <span 
+                key={catKey}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '20px',
+                  fontSize: '12px',
+                  fontWeight: '500',
+                  background: categories[catKey]?.color + '20' || 'var(--background-subtle)',
+                  color: categories[catKey]?.color || 'var(--text-primary)'
+                }}
+              >
+                {categories[catKey]?.name || catKey}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Category Grid */}
       <div style={{ marginBottom: '24px' }}>
