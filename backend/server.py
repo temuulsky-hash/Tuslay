@@ -845,6 +845,19 @@ async def get_categories():
                 {"value": "household_items", "label": "Гэр ахуйн жижиг хэрэгсэл"},
                 {"value": "documents", "label": "Бичиг баримт"}
             ]
+        },
+        "hourly_jobs": {
+            "name": "Цагийн ажилууд",
+            "icon": "Clock",
+            "color": "#F59E0B",
+            "image": "https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg",
+            "subcategories": [
+                {"value": "hourly_manual", "label": "Хүнд хүчний (барилга, агуулах, нүүдэл)"},
+                {"value": "hourly_service", "label": "Худалдаа, үйлчилгээ (касс, гал тогоо)"},
+                {"value": "hourly_event", "label": "Эвент (тайз угсрах, зочин угтах)"},
+                {"value": "hourly_outdoor", "label": "Гадаа ажил (цас цэвэрлэх, зүлэг)"},
+                {"value": "hourly_office", "label": "Офис / Digital (мэдээлэл шивэх, баримт)"}
+            ]
         }
     }
     return categories
