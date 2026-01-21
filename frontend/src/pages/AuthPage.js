@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { API } from '../App';
+import { Phone, Shield, User, ArrowLeft } from 'lucide-react';
 
 const AuthPage = ({ onLogin }) => {
-  const [step, setStep] = useState('phone'); // 'phone', 'otp', 'register'
+  const [step, setStep] = useState('phone');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
@@ -91,46 +92,117 @@ const AuthPage = ({ onLogin }) => {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div className="card" style={{ maxWidth: '400px', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <h1 style={{ fontSize: '32px', fontWeight: 'bold', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Tuslay</h1>
-          <p style={{ color: '#6b7280', marginTop: '8px' }}>Нэг товших. Бодит тусламж.</p>
+    <div style={{ 
+      minHeight: '100vh', 
+      display: 'flex', 
+      alignItems: 'center', 
+      justifyContent: 'center', 
+      padding: '20px',
+      background: 'linear-gradient(135deg, rgba(15, 118, 110, 0.05) 0%, rgba(234, 88, 12, 0.05) 100%)'
+    }}>
+      <div className="card animate-fade-in" style={{ maxWidth: '400px', width: '100%', padding: '32px' }}>
+        {/* Logo */}
+        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <h1 style={{ 
+            fontSize: '36px', 
+            fontWeight: '800', 
+            color: 'var(--primary)',
+            marginBottom: '8px'
+          }}>
+            Tuslay
+          </h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
+            Нэг товших. Бодит тусламж.
+          </p>
         </div>
 
         {error && (
-          <div style={{ background: '#fee2e2', color: '#991b1b', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>
+          <div style={{ 
+            background: 'rgba(239, 68, 68, 0.1)', 
+            color: 'var(--error)', 
+            padding: '12px 16px', 
+            borderRadius: '10px', 
+            marginBottom: '20px',
+            fontSize: '14px',
+            border: '1px solid rgba(239, 68, 68, 0.2)'
+          }}>
             {error}
           </div>
         )}
 
         {step === 'phone' && (
           <form onSubmit={handleRequestOTP}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Утасны дугаар</label>
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                marginBottom: '10px', 
+                fontWeight: '600',
+                fontSize: '14px',
+                color: 'var(--text-primary)'
+              }}>
+                <Phone size={18} />
+                Утасны дугаар
+              </label>
               <input
                 type="tel"
                 className="input"
-                placeholder="99999999"
+                placeholder="99001122"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
                 data-testid="phone-input"
+                style={{ fontSize: '18px', letterSpacing: '1px' }}
               />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading} data-testid="request-otp-button">
-              {loading ? 'Түр хүлээнэ үү...' : 'OTP код авах'}
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: '100%', height: '52px' }} 
+              disabled={loading} 
+              data-testid="request-otp-button"
+            >
+              {loading ? 'Түр хүлээнэ үү...' : 'Үргэлжлүүлэх'}
             </button>
-            <p style={{ marginTop: '16px', fontSize: '14px', color: '#6b7280', textAlign: 'center' }}>
-              Demo: Ямар ч дугаар оруулаад "123456" код ашиглана уу
+            <p style={{ 
+              marginTop: '20px', 
+              fontSize: '13px', 
+              color: 'var(--text-muted)', 
+              textAlign: 'center',
+              background: 'var(--background-subtle)',
+              padding: '12px',
+              borderRadius: '8px'
+            }}>
+              Demo: Ямар ч дугаар оруулаад <strong>"123456"</strong> код ашиглана уу
             </p>
           </form>
         )}
 
         {step === 'otp' && (
           <form onSubmit={handleVerifyOTP}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>OTP код</label>
+            <button 
+              type="button" 
+              onClick={() => setStep('phone')}
+              className="btn btn-ghost"
+              style={{ marginBottom: '16px', padding: '8px 0' }}
+            >
+              <ArrowLeft size={18} /> Буцах
+            </button>
+            
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                marginBottom: '10px', 
+                fontWeight: '600',
+                fontSize: '14px',
+                color: 'var(--text-primary)'
+              }}>
+                <Shield size={18} />
+                OTP код
+              </label>
               <input
                 type="text"
                 className="input"
@@ -140,24 +212,59 @@ const AuthPage = ({ onLogin }) => {
                 required
                 maxLength={6}
                 data-testid="otp-input"
+                style={{ fontSize: '24px', letterSpacing: '8px', textAlign: 'center' }}
               />
-              <p style={{ marginTop: '8px', fontSize: '14px', color: '#6b7280' }}>
+              <p style={{ marginTop: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
                 {phone} дугаарт код илгээсэн
               </p>
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading} data-testid="verify-otp-button">
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: '100%', height: '52px' }} 
+              disabled={loading} 
+              data-testid="verify-otp-button"
+            >
               {loading ? 'Шалгаж байна...' : 'Баталгаажуулах'}
-            </button>
-            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: '8px' }} onClick={() => setStep('phone')}>
-              Буцах
             </button>
           </form>
         )}
 
         {step === 'register' && (
           <form onSubmit={handleRegister}>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Таны нэр</label>
+            <button 
+              type="button" 
+              onClick={() => setStep('otp')}
+              className="btn btn-ghost"
+              style={{ marginBottom: '16px', padding: '8px 0' }}
+            >
+              <ArrowLeft size={18} /> Буцах
+            </button>
+
+            <div style={{ 
+              textAlign: 'center', 
+              marginBottom: '24px',
+              padding: '16px',
+              background: 'rgba(15, 118, 110, 0.05)',
+              borderRadius: '12px'
+            }}>
+              <p style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+                Та шинэ хэрэглэгч байна
+              </p>
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '8px',
+                marginBottom: '10px', 
+                fontWeight: '600',
+                fontSize: '14px'
+              }}>
+                <User size={18} />
+                Таны нэр
+              </label>
               <input
                 type="text"
                 className="input"
@@ -168,15 +275,60 @@ const AuthPage = ({ onLogin }) => {
                 data-testid="name-input"
               />
             </div>
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Та юу болох вэ?</label>
-              <select className="select" value={role} onChange={(e) => setRole(e.target.value)} data-testid="role-select">
-                <option value="both">Аль аль нь (Helper & Seeker)</option>
-                <option value="helper">Helper - Тусламж үзүүлэх</option>
-                <option value="seeker">Seeker - Тусламж авах</option>
-              </select>
+            
+            <div style={{ marginBottom: '24px' }}>
+              <label style={{ 
+                display: 'block',
+                marginBottom: '10px', 
+                fontWeight: '600',
+                fontSize: '14px'
+              }}>
+                Та юу болох вэ?
+              </label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {[
+                  { value: 'both', label: 'Аль аль нь', desc: 'Тусламж авах & үзүүлэх' },
+                  { value: 'seeker', label: 'Seeker', desc: 'Тусламж хүсэх' },
+                  { value: 'helper', label: 'Helper', desc: 'Тусламж үзүүлэх' }
+                ].map((option) => (
+                  <label 
+                    key={option.value}
+                    style={{ 
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '14px 16px',
+                      border: `2px solid ${role === option.value ? 'var(--primary)' : 'var(--border)'}`,
+                      borderRadius: '10px',
+                      cursor: 'pointer',
+                      background: role === option.value ? 'rgba(15, 118, 110, 0.05)' : 'transparent',
+                      transition: 'border-color 0.2s, background 0.2s'
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value={option.value}
+                      checked={role === option.value}
+                      onChange={(e) => setRole(e.target.value)}
+                      style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }}
+                    />
+                    <div>
+                      <p style={{ fontWeight: '600', fontSize: '15px', marginBottom: '2px' }}>{option.label}</p>
+                      <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>{option.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
             </div>
-            <button type="submit" className="btn btn-primary" style={{ width: '100%' }} disabled={loading} data-testid="register-button">
+
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: '100%', height: '52px' }} 
+              disabled={loading} 
+              data-testid="register-button"
+            >
               {loading ? 'Бүртгэж байна...' : 'Бүртгүүлэх'}
             </button>
           </form>
