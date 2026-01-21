@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API } from '../App';
-import { ArrowLeft, Bell, Check, Home, Truck, Sparkles, Car, ShoppingBag, Save } from 'lucide-react';
+import { ArrowLeft, Bell, Check, Home, Truck, Sparkles, Car, ShoppingBag, Save, Clock } from 'lucide-react';
 
 const categoryIcons = {
   home_repair: Home,
   delivery: Truck,
   cleaning: Sparkles,
   auto_help: Car,
-  store_pickup: ShoppingBag
+  store_pickup: ShoppingBag,
+  hourly_jobs: Clock
 };
 
 const SettingsPage = ({ user, token, onUserUpdate }) => {
