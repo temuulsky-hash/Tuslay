@@ -66,9 +66,22 @@ class User(BaseModel):
     phone: str
     name: str
     role: Literal["helper", "seeker", "both"] = "both"
+    helper_categories: List[str] = []  # Categories helper can assist with
     rating: float = 0.0
     total_reviews: int = 0
     verified: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Notification(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    task_id: str
+    task_title: str
+    category: str
+    message: str
+    is_read: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class Task(BaseModel):
