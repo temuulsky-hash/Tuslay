@@ -2,14 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API } from '../App';
 import TaskCard from '../components/TaskCard';
+import { Plus, User, LogOut, Home, Truck, Sparkles, Car, ShoppingBag, Filter } from 'lucide-react';
+
+const categoryIcons = {
+  home_repair: Home,
+  delivery: Truck,
+  cleaning: Sparkles,
+  auto_help: Car,
+  store_pickup: ShoppingBag
+};
 
 const DashboardPage = ({ user, token, onLogout }) => {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
   const [filter, setFilter] = useState({ status: 'open', category: '', is_paid: null });
   const [loading, setLoading] = useState(false);
-  const [view, setView] = useState('list'); // 'list' or 'map'
   const [categories, setCategories] = useState({});
+  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     fetchTasks();
@@ -51,105 +60,196 @@ const DashboardPage = ({ user, token, onLogout }) => {
     }
   };
 
-  const categoryOptions = [
-    { value: '', label: 'Бүгд' },
-    ...Object.entries(categories).map(([key, cat]) => ({
-      value: key,
-      label: `${cat.icon} ${cat.name}`
-    }))
-  ];
+  const getCategoryIcon = (key) => {
+    const IconComponent = categoryIcons[key] || Home;
+    return IconComponent;
+  };
 
   return (
     <div className="app-container">
       {/* Header */}
-      <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+      <div className="header">
         <div className="flex justify-between items-center">
           <div>
-            <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Tuslay</h1>
-            <p style={{ color: '#6b7280' }}>Сайн байна уу, {user.name}!</p>
+            <h1 className="header-title">Tuslay</h1>
+            <p className="header-subtitle">Сайн байна уу, {user.name}!</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => navigate('/profile/' + user.id)} className="btn btn-secondary btn-sm" data-testid="profile-button">
-              👤 Профайл
+            <button 
+              onClick={() => navigate('/profile/' + user.id)} 
+              className="btn btn-ghost btn-sm" 
+              data-testid="profile-button"
+            >
+              <User size={20} />
             </button>
-            <button onClick={onLogout} className="btn btn-danger btn-sm" data-testid="logout-button">
-              Гарах
+            <button 
+              onClick={onLogout} 
+              className="btn btn-ghost btn-sm" 
+              data-testid="logout-button"
+              style={{ color: 'var(--error)' }}
+            >
+              <LogOut size={20} />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="grid grid-2" style={{ marginBottom: '20px' }}>
-        <button onClick={() => navigate('/create-task')} className="btn btn-primary" style={{ width: '100%' }} data-testid="create-task-button">
-          ➕ Тусламж хүсэх
-        </button>
-        <button onClick={() => setView(view === 'list' ? 'map' : 'list')} className="btn btn-secondary" style={{ width: '100%' }} data-testid="toggle-view-button">
-          {view === 'list' ? '🗺️ Газрын зураг' : '📋 Жагсаалт'}
+      {/* Category Grid */}
+      <div style={{ marginBottom: '24px' }}>
+        <h2 className="section-title">Үйлчилгээ сонгох</h2>
+        <div style={{ 
+          display: 'grid', 
+          gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', 
+          gap: '12px' 
+        }}>
+          {Object.entries(categories).map(([key, cat]) => {
+            const IconComponent = getCategoryIcon(key);
+            return (
+              <div
+                key={key}
+                className="category-card"
+                onClick={() => {
+                  navigate('/create-task', { state: { selectedCategory: key } });
+                }}
+                data-testid={`category-card-${key}`}
+                style={{ background: cat.color }}
+              >
+                <img 
+                  src={cat.image} 
+                  alt={cat.name}
+                  className="category-card-image"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+                <div className="category-card-overlay" />
+                <div className="category-card-content">
+                  <div className="category-card-icon" style={{ background: 'rgba(255,255,255,0.2)' }}>
+                    <IconComponent size={20} color="white" strokeWidth={2} />
+                  </div>
+                  <p className="category-card-title">{cat.name}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Quick Create Button */}
+      <button 
+        onClick={() => navigate('/create-task')} 
+        className="btn btn-primary" 
+        style={{ width: '100%', marginBottom: '24px', height: '52px' }}
+        data-testid="create-task-button"
+      >
+        <Plus size={20} />
+        Тусламж хүсэх
+      </button>
+
+      {/* Filters Toggle */}
+      <div className="flex justify-between items-center" style={{ marginBottom: '16px' }}>
+        <h2 className="section-title" style={{ marginBottom: 0 }}>Нээлттэй тусламжууд</h2>
+        <button 
+          onClick={() => setShowFilters(!showFilters)}
+          className={`btn btn-sm ${showFilters ? 'btn-primary' : 'btn-secondary'}`}
+          data-testid="toggle-filters-button"
+        >
+          <Filter size={16} />
+          Шүүлтүүр
         </button>
       </div>
 
       {/* Filters */}
-      <div className="card" style={{ marginBottom: '20px' }}>
-        <h3 style={{ marginBottom: '12px', fontWeight: '600' }}>Шүүлтүүр</h3>
-        <div className="grid grid-2 gap-4">
-          <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '600' }}>Төлөв</label>
-            <select className="select" value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value })} data-testid="filter-status">
-              <option value="open">Нээлттэй</option>
-              <option value="accepted">Хүлээн авсан</option>
-              <option value="completed">Дууссан</option>
-              <option value="">Бүгд</option>
-            </select>
-          </div>
-          <div>
-            <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '600' }}>Категори</label>
-            <select className="select" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value })} data-testid="filter-category">
-              {categoryOptions.map(cat => (
-                <option key={cat.value} value={cat.value}>{cat.label}</option>
+      {showFilters && (
+        <div className="card animate-fade-in" style={{ marginBottom: '20px', padding: '16px' }}>
+          <div style={{ marginBottom: '16px' }}>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px', display: 'block' }}>Төлөв</label>
+            <div className="flex gap-2 flex-wrap">
+              {[
+                { value: 'open', label: 'Нээлттэй' },
+                { value: 'accepted', label: 'Хүлээн авсан' },
+                { value: 'completed', label: 'Дууссан' },
+                { value: '', label: 'Бүгд' }
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setFilter({ ...filter, status: opt.value })}
+                  className={`filter-pill ${filter.status === opt.value ? 'active' : ''}`}
+                  data-testid={`filter-status-${opt.value || 'all'}`}
+                >
+                  {opt.label}
+                </button>
               ))}
-            </select>
+            </div>
+          </div>
+
+          <div style={{ marginBottom: '16px' }}>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px', display: 'block' }}>Категори</label>
+            <div className="flex gap-2 flex-wrap">
+              <button
+                onClick={() => setFilter({ ...filter, category: '' })}
+                className={`filter-pill ${filter.category === '' ? 'active' : ''}`}
+                data-testid="filter-category-all"
+              >
+                Бүгд
+              </button>
+              {Object.entries(categories).map(([key, cat]) => (
+                <button
+                  key={key}
+                  onClick={() => setFilter({ ...filter, category: key })}
+                  className={`filter-pill ${filter.category === key ? 'active' : ''}`}
+                  data-testid={`filter-category-${key}`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px', display: 'block' }}>Төрөл</label>
+            <div className="flex gap-2 flex-wrap">
+              {[
+                { value: null, label: 'Бүгд' },
+                { value: true, label: 'Төлбөртэй' },
+                { value: false, label: 'Сайн дурын' }
+              ].map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  onClick={() => setFilter({ ...filter, is_paid: opt.value })}
+                  className={`filter-pill ${filter.is_paid === opt.value ? 'active' : ''}`}
+                  data-testid={`filter-paid-${opt.value}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        <div style={{ marginTop: '12px' }}>
-          <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', fontWeight: '600' }}>Төрөл</label>
-          <div className="flex gap-2">
-            <button onClick={() => setFilter({ ...filter, is_paid: null })} className={`btn btn-sm ${filter.is_paid === null ? 'btn-primary' : 'btn-secondary'}`} data-testid="filter-all">
-              Бүгд
-            </button>
-            <button onClick={() => setFilter({ ...filter, is_paid: true })} className={`btn btn-sm ${filter.is_paid === true ? 'btn-primary' : 'btn-secondary'}`} data-testid="filter-paid">
-              💰 Төлбөртэй
-            </button>
-            <button onClick={() => setFilter({ ...filter, is_paid: false })} className={`btn btn-sm ${filter.is_paid === false ? 'btn-primary' : 'btn-secondary'}`} data-testid="filter-volunteer">
-              ❤️ Сайн дурын
-            </button>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Tasks List */}
       {loading ? (
         <div className="loading">Ачааллаж байна...</div>
-      ) : view === 'list' ? (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }} data-testid="tasks-list">
+      ) : (
+        <div 
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}
+          data-testid="tasks-list"
+        >
           {tasks.length === 0 ? (
-            <div className="card" style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#6b7280' }}>
-              <p>Одоогоор тусламж олдсонгүй 😔</p>
+            <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
+              <div className="empty-state-icon">📭</div>
+              <p style={{ fontSize: '16px', marginBottom: '8px' }}>Одоогоор тусламж олдсонгүй</p>
+              <p style={{ fontSize: '14px' }}>Шинэ тусламж үүсгэх эсвэл шүүлтүүрээ солино уу</p>
             </div>
           ) : (
             tasks.map(task => (
-              <TaskCard key={task.id} task={task} onClick={() => navigate(`/tasks/${task.id}`)} />
+              <TaskCard 
+                key={task.id} 
+                task={task} 
+                categories={categories}
+                onClick={() => navigate(`/tasks/${task.id}`)} 
+              />
             ))
           )}
-        </div>
-      ) : (
-        <div className="card" style={{ minHeight: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }} data-testid="map-view">
-          <div style={{ fontSize: '64px', marginBottom: '16px' }}>🗺️</div>
-          <h3 style={{ marginBottom: '8px' }}>Газрын зураг (Mock)</h3>
-          <p style={{ color: '#6b7280', textAlign: 'center' }}>Google Maps API key нэмсний дараа энд байршлын зураг харагдана</p>
-          <div style={{ marginTop: '20px', padding: '12px 24px', background: '#f3f4f6', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px' }}>{tasks.length} тусламж олдлоо</p>
-          </div>
         </div>
       )}
     </div>
