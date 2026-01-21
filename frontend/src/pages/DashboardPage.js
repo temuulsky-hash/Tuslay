@@ -97,37 +97,36 @@ const DashboardPage = ({ user, token, onLogout }) => {
         <div className="flex justify-between items-center">
           <div>
             <h1 className="header-title">Tuslay24</h1>
-            <p className="header-subtitle">Сайн байна уу, {user.name}!</p>
+            <p className="header-subtitle">Сайн байна у|уу, {user.name}!</p>
           </div>
           <div className="flex gap-2 items-center">
-            {/* Notifications Bell */}
+            {/* Notifications Bell - Navigate to notifications page */}
             {isHelper && (
-              <div style={{ position: 'relative' }}>
-                <button 
-                  onClick={() => setShowNotifications(!showNotifications)}
-                  className="btn btn-ghost btn-sm" 
-                  data-testid="notifications-button"
-                  style={{ position: 'relative' }}
-                >
-                  <Bell size={20} />
-                  {unreadCount > 0 && (
-                    <span style={{
-                      position: 'absolute',
-                      top: '2px',
-                      right: '2px',
-                      width: '18px',
-                      height: '18px',
-                      borderRadius: '50%',
-                      background: 'var(--error)',
-                      color: 'white',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
+              <button 
+                onClick={() => navigate('/notifications')}
+                className="btn btn-ghost btn-sm" 
+                data-testid="notifications-button"
+                style={{ position: 'relative' }}
+              >
+                <Bell size={20} />
+                {unreadCount > 0 && (
+                  <span style={{
+                    position: 'absolute',
+                    top: '2px',
+                    right: '2px',
+                    width: '18px',
+                    height: '18px',
+                    borderRadius: '50%',
+                    background: 'var(--error)',
+                    color: 'white',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
                   )}
                 </button>
                 
