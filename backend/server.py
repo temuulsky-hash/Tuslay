@@ -251,7 +251,8 @@ async def register(request: RegisterRequest):
     user = User(
         phone=request.phone,
         name=request.name,
-        role=request.role
+        role=request.role,
+        helper_categories=request.helper_categories if request.role in ["helper", "both"] else []
     )
     
     user_dict = user.model_dump()
