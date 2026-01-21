@@ -273,7 +273,7 @@ async def create_task(task: TaskCreate, current_user: User = Depends(get_current
         duration_hours = duration.total_seconds() / 3600
     
     task_obj = Task(
-        **task.model_dump(exclude={'scheduled_start_time', 'scheduled_end_time'}),
+        **task.model_dump(exclude={'scheduled_start_time', 'scheduled_end_time', 'urgency'}),
         creator_id=current_user.id,
         creator_name=current_user.name,
         creator_phone=current_user.phone,
