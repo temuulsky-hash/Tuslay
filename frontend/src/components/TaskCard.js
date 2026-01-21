@@ -1,12 +1,13 @@
 import React from 'react';
-import { MapPin, User, Home, Truck, Sparkles, Car, ShoppingBag } from 'lucide-react';
+import { MapPin, User, Home, Truck, Sparkles, Car, ShoppingBag, Clock } from 'lucide-react';
 
 const categoryIcons = {
   home_repair: Home,
   delivery: Truck,
   cleaning: Sparkles,
   auto_help: Car,
-  store_pickup: ShoppingBag
+  store_pickup: ShoppingBag,
+  hourly_jobs: Clock
 };
 
 const categoryColors = {
@@ -14,7 +15,8 @@ const categoryColors = {
   delivery: '#EA580C',
   cleaning: '#3B82F6',
   auto_help: '#10B981',
-  store_pickup: '#8B5CF6'
+  store_pickup: '#8B5CF6',
+  hourly_jobs: '#F59E0B'
 };
 
 const TaskCard = ({ task, categories, onClick }) => {
