@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API } from '../App';
+import { ArrowLeft, Send } from 'lucide-react';
 
 const ChatPage = ({ user, token }) => {
   const { roomId } = useParams();
@@ -15,55 +16,36 @@ const ChatPage = ({ user, token }) => {
   useEffect(() => {
     fetchMessages();
     connectWebSocket();
-
-    return () => {
-      if (ws.current) {
-        ws.current.close();
-      }
-    };
+    return () => { if (ws.current) ws.current.close(); };
   }, [roomId]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, [messages]);
 
   const fetchMessages = async () => {
     try {
       const response = await fetch(`${API}/chat/${roomId}/messages`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setMessages(data);
-      }
+      if (response.ok) setMessages(await response.json());
     } catch (error) {
-      console.error('Error fetching messages:', error);
+      console.error('Error:', error);
     } finally {
       setLoading(false);
     }
   };
 
   const connectWebSocket = () => {
-    const wsUrl = `${API.replace('https://', 'wss://').replace('http://', 'ws://').replace('/api', '')}/ws/chat/${roomId}`;
-    
     try {
+      const wsUrl = `${API.replace('https://', 'wss://').replace('http://', 'ws://').replace('/api', '')}/ws/chat/${roomId}`;
       ws.current = new WebSocket(wsUrl);
-
       ws.current.onmessage = (event) => {
         const message = JSON.parse(event.data);
-        setMessages((prev) => [...prev, message]);
-      };
-
-      ws.current.onerror = (error) => {
-        console.error('WebSocket error:', error);
+        setMessages(prev => [...prev, message]);
       };
     } catch (error) {
-      console.error('WebSocket connection error:', error);
+      console.error('WebSocket error:', error);
     }
   };
 
@@ -81,39 +63,46 @@ const ChatPage = ({ user, token }) => {
         },
         body: JSON.stringify({ message: newMessage })
       });
-
-      if (response.ok) {
-        setNewMessage('');
-      }
+      if (response.ok) setNewMessage('');
     } catch (error) {
-      console.error('Error sending message:', error);
+      console.error('Error:', error);
     } finally {
       setSending(false);
     }
   };
 
-  if (loading) {
-    return <div className="loading">Ачааллаж байна...</div>;
-  }
+  if (loading) return <div className="loading" style={{ minHeight: '100vh' }}>Ачааллаж байна...</div>;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+    <div style={{ 
+      minHeight: '100vh', 
+      display: 'flex', 
+      flexDirection: 'column',
+      background: 'var(--background)'
+    }}>
       {/* Header */}
-      <div style={{ background: 'white', padding: '16px 20px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-        <div className="flex justify-between items-center" style={{ maxWidth: '800px', margin: '0 auto' }}>
-          <h1 style={{ fontSize: '20px', fontWeight: 'bold' }}>💬 Чат</h1>
-          <button onClick={() => navigate(-1)} className="btn btn-secondary btn-sm" data-testid="close-chat-button">
-            ← Буцах
+      <div style={{ 
+        background: 'var(--background-paper)', 
+        padding: '12px 16px',
+        borderBottom: '1px solid var(--border)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 10
+      }}>
+        <div className="flex items-center gap-3" style={{ maxWidth: '800px', margin: '0 auto' }}>
+          <button onClick={() => navigate(-1)} className="btn btn-ghost btn-sm" data-testid="close-chat-button">
+            <ArrowLeft size={20} />
           </button>
+          <h1 style={{ fontSize: '18px', fontWeight: '700' }}>Чат</h1>
         </div>
       </div>
 
       {/* Messages */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '20px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
           {messages.length === 0 ? (
-            <div style={{ textAlign: 'center', color: 'white', marginTop: '40px' }}>
-              <p>Зурвас байхгүй байна. Эхний зурвасаа илгээнэ үү! 👋</p>
+            <div className="empty-state">
+              <p>Эхний зурвасаа илгээнэ үү</p>
             </div>
           ) : (
             messages.map((msg) => {
@@ -124,27 +113,30 @@ const ChatPage = ({ user, token }) => {
                   style={{
                     display: 'flex',
                     justifyContent: isOwn ? 'flex-end' : 'flex-start',
-                    marginBottom: '16px'
+                    marginBottom: '12px'
                   }}
                   data-testid={`message-${msg.id}`}
                 >
-                  <div
-                    style={{
-                      maxWidth: '70%',
-                      padding: '12px 16px',
-                      borderRadius: '12px',
-                      background: isOwn ? '#667eea' : 'white',
-                      color: isOwn ? 'white' : 'black',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                    }}
-                  >
+                  <div style={{
+                    maxWidth: '75%',
+                    padding: '12px 16px',
+                    borderRadius: isOwn ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                    background: isOwn ? 'var(--primary)' : 'var(--background-paper)',
+                    color: isOwn ? 'white' : 'var(--text-primary)',
+                    border: isOwn ? 'none' : '1px solid var(--border)'
+                  }}>
                     {!isOwn && (
-                      <p style={{ fontSize: '12px', fontWeight: '600', marginBottom: '4px', opacity: 0.8 }}>
+                      <p style={{ fontSize: '12px', fontWeight: '600', marginBottom: '4px', color: 'var(--primary)' }}>
                         {msg.sender_name}
                       </p>
                     )}
-                    <p style={{ margin: 0, wordWrap: 'break-word' }}>{msg.message}</p>
-                    <p style={{ fontSize: '10px', marginTop: '4px', opacity: 0.7 }}>
+                    <p style={{ margin: 0, wordBreak: 'break-word', lineHeight: 1.5 }}>{msg.message}</p>
+                    <p style={{ 
+                      fontSize: '11px', 
+                      marginTop: '4px', 
+                      opacity: 0.7,
+                      textAlign: 'right'
+                    }}>
                       {new Date(msg.timestamp).toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
@@ -157,7 +149,11 @@ const ChatPage = ({ user, token }) => {
       </div>
 
       {/* Input */}
-      <div style={{ background: 'white', padding: '16px 20px', boxShadow: '0 -2px 4px rgba(0,0,0,0.1)' }}>
+      <div style={{ 
+        background: 'var(--background-paper)', 
+        padding: '12px 16px',
+        borderTop: '1px solid var(--border)'
+      }}>
         <form onSubmit={handleSendMessage} style={{ maxWidth: '800px', margin: '0 auto' }}>
           <div className="flex gap-2">
             <input
@@ -170,8 +166,14 @@ const ChatPage = ({ user, token }) => {
               style={{ flex: 1 }}
               data-testid="message-input"
             />
-            <button type="submit" className="btn btn-primary" disabled={sending || !newMessage.trim()} data-testid="send-message-button">
-              {sending ? '...' : '✈️'}
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              disabled={sending || !newMessage.trim()} 
+              data-testid="send-message-button"
+              style={{ width: '48px', padding: 0 }}
+            >
+              <Send size={20} />
             </button>
           </div>
         </form>
