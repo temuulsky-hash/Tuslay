@@ -310,6 +310,26 @@ async def create_task(task: TaskCreate, current_user: User = Depends(get_current
         task_dict['scheduled_end_time'] = task_dict['scheduled_end_time'].isoformat()
     
     await db.tasks.insert_one(task_dict)
+    
+    # Send notifications to helpers who have this category
+    helpers = await db.users.find({
+        "role": {"$in": ["helper", "both"]},
+        "helper_categories": task.category,
+        "id": {"$ne": current_user.id}  # Don't notify task creator
+    }, {"_id": 0}).to_list(1000)
+    
+    for helper in helpers:
+        notification = Notification(
+            user_id=helper["id"],
+            task_id=task_obj.id,
+            task_title=task_obj.title,
+            category=task.category,
+            message=f"Шинэ тусламжийн хүсэлт: {task_obj.title}"
+        )
+        notif_dict = notification.model_dump()
+        notif_dict['created_at'] = notif_dict['created_at'].isoformat()
+        await db.notifications.insert_one(notif_dict)
+    
     return task_obj
 
 @api_router.get("/tasks", response_model=List[Task])
