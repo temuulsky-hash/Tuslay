@@ -128,17 +128,7 @@ const DashboardPage = ({ user, token, onLogout }) => {
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                   )}
-                </button>
-                
-                {showNotifications && (
-                  <NotificationDropdown 
-                    token={token}
-                    categories={categories}
-                    onClose={() => setShowNotifications(false)}
-                    onNotificationRead={fetchUnreadCount}
-                  />
-                )}
-              </div>
+              </button>
             )}
             
             {/* Settings for helper categories */}
