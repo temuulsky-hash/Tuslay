@@ -8,7 +8,8 @@ const categoryIcons = {
   delivery: Truck,
   cleaning: Sparkles,
   auto_help: Car,
-  store_pickup: ShoppingBag
+  store_pickup: ShoppingBag,
+  hourly_jobs: Clock
 };
 
 const CreateTaskPage = ({ user, token }) => {
