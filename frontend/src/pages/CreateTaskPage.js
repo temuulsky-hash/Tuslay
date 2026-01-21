@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { API } from '../App';
+import { ArrowLeft, Check, Home, Truck, Sparkles, Car, ShoppingBag, Clock, MapPin, Banknote } from 'lucide-react';
+
+const categoryIcons = {
+  home_repair: Home,
+  delivery: Truck,
+  cleaning: Sparkles,
+  auto_help: Car,
+  store_pickup: ShoppingBag
+};
 
 const CreateTaskPage = ({ user, token }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [categories, setCategories] = useState({});
-  const [step, setStep] = useState(1); // 1: category selection, 2: task form
-  const [selectedCategory, setSelectedCategory] = useState('');
+  const [step, setStep] = useState(1);
+  const [selectedCategory, setSelectedCategory] = useState(location.state?.selectedCategory || '');
   const [selectedSubcategory, setSelectedSubcategory] = useState('');
   const [formData, setFormData] = useState({
     title: '',
@@ -16,7 +26,6 @@ const CreateTaskPage = ({ user, token }) => {
     from_address: '',
     to_address: '',
     address: '',
-    urgency_type: 'urgent', // 'urgent' or 'scheduled'
     scheduled_start_time: '',
     scheduled_end_time: ''
   });
@@ -26,6 +35,12 @@ const CreateTaskPage = ({ user, token }) => {
   useEffect(() => {
     fetchCategories();
   }, []);
+
+  useEffect(() => {
+    if (location.state?.selectedCategory && Object.keys(categories).length > 0) {
+      setSelectedCategory(location.state.selectedCategory);
+    }
+  }, [categories, location.state]);
 
   const fetchCategories = async () => {
     try {
@@ -46,13 +61,11 @@ const CreateTaskPage = ({ user, token }) => {
 
   const handleSubcategorySelect = (subcategoryValue) => {
     setSelectedSubcategory(subcategoryValue);
-    // Move to step 2 (form) after subcategory selection
     setStep(2);
   };
 
   const handleBackToCategories = () => {
     setStep(1);
-    setSelectedCategory('');
     setSelectedSubcategory('');
     setFormData({
       title: '',
@@ -121,322 +134,362 @@ const CreateTaskPage = ({ user, token }) => {
   const isDeliveryCategory = selectedCategory === 'delivery';
   const categoryName = categoryData?.name || '';
   const subcategoryName = subcategories.find(s => s.value === selectedSubcategory)?.label || '';
+  const CategoryIcon = categoryIcons[selectedCategory] || Home;
 
   return (
-    <div className="app-container">
+    <div className="app-container" style={{ maxWidth: '800px' }}>
       {/* Header */}
-      <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+      <div className="header">
         <div className="flex justify-between items-center">
-          <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Тусламж хүсэх</h1>
-          <button onClick={() => navigate('/dashboard')} className="btn btn-secondary btn-sm" data-testid="back-button">
-            ← Буцах
+          <h1 style={{ fontSize: '22px', fontWeight: '700' }}>Тусламж хүсэх</h1>
+          <button 
+            onClick={() => navigate('/dashboard')} 
+            className="btn btn-ghost btn-sm" 
+            data-testid="back-button"
+          >
+            <ArrowLeft size={20} />
           </button>
+        </div>
+      </div>
+
+      {/* Progress Steps */}
+      <div className="flex items-center gap-2 mb-6">
+        <div style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          background: 'var(--primary)',
+          color: 'white',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontWeight: '600',
+          fontSize: '14px'
+        }}>
+          {step > 1 ? <Check size={16} /> : '1'}
+        </div>
+        <div style={{ flex: 1, height: '2px', background: step > 1 ? 'var(--primary)' : 'var(--border)' }} />
+        <div style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          background: step === 2 ? 'var(--primary)' : 'var(--border)',
+          color: step === 2 ? 'white' : 'var(--text-muted)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontWeight: '600',
+          fontSize: '14px'
+        }}>
+          2
         </div>
       </div>
 
       {/* STEP 1: Category Selection */}
       {step === 1 && (
-        <div className="card" style={{ maxWidth: '900px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '20px', textAlign: 'center' }}>
-            Үндсэн категори сонгох
+        <div className="animate-fade-in">
+          <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px' }}>
+            Категори сонгох
           </h2>
           
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '16px' }}>
-            {Object.entries(categories).map(([key, cat]) => (
-              <div key={key}>
-                <button
-                  type="button"
-                  onClick={() => handleCategorySelect(key)}
-                  style={{
-                    width: '100%',
-                    padding: '20px',
-                    border: selectedCategory === key ? '3px solid #667eea' : '2px solid #e5e7eb',
-                    borderRadius: '12px',
-                    background: selectedCategory === key ? '#f0f9ff' : 'white',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    textAlign: 'center'
-                  }}
-                  data-testid={`category-${key}`}
-                >
-                  <div style={{ fontSize: '48px', marginBottom: '12px' }}>{cat.icon}</div>
-                  <div style={{ fontWeight: '600', fontSize: '16px', color: '#374151' }}>{cat.name}</div>
-                </button>
-                
-                {/* Subcategories immediately under selected category */}
-                {selectedCategory === key && (
-                  <div style={{ marginTop: '16px', padding: '16px', background: '#f9fafb', borderRadius: '12px', border: '2px solid #667eea' }}>
-                    <p style={{ fontSize: '14px', fontWeight: '600', color: '#667eea', marginBottom: '12px', textAlign: 'center' }}>
-                      Дэд ангилал сонгох:
-                    </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {subcategories.map((sub) => (
-                        <button
-                          key={sub.value}
-                          type="button"
-                          onClick={() => handleSubcategorySelect(sub.value)}
-                          style={{
-                            padding: '12px 16px',
-                            border: '2px solid #667eea',
-                            borderRadius: '8px',
-                            background: 'white',
-                            color: '#667eea',
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                            textAlign: 'left',
-                            fontSize: '14px',
-                            fontWeight: '600'
-                          }}
-                          onMouseOver={(e) => {
-                            e.target.style.background = '#667eea';
-                            e.target.style.color = 'white';
-                          }}
-                          onMouseOut={(e) => {
-                            e.target.style.background = 'white';
-                            e.target.style.color = '#667eea';
-                          }}
-                          data-testid={`subcategory-${sub.value}`}
-                        >
-                          {sub.label}
-                        </button>
-                      ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {Object.entries(categories).map(([key, cat]) => {
+              const IconComp = categoryIcons[key] || Home;
+              const isSelected = selectedCategory === key;
+              
+              return (
+                <div key={key}>
+                  <button
+                    type="button"
+                    onClick={() => handleCategorySelect(key)}
+                    className="card"
+                    style={{
+                      width: '100%',
+                      padding: '16px',
+                      border: isSelected ? `2px solid ${cat.color}` : '2px solid var(--border)',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '16px',
+                      background: isSelected ? `${cat.color}08` : 'var(--background-paper)'
+                    }}
+                    data-testid={`category-${key}`}
+                  >
+                    <div style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '12px',
+                      background: `${cat.color}15`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <IconComp size={24} color={cat.color} strokeWidth={1.5} />
                     </div>
-                  </div>
-                )}
-              </div>
-            ))}
+                    <div style={{ flex: 1 }}>
+                      <p style={{ fontWeight: '600', fontSize: '16px', color: 'var(--text-primary)' }}>{cat.name}</p>
+                      <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                        {cat.subcategories?.length || 0} дэд ангилал
+                      </p>
+                    </div>
+                  </button>
+                  
+                  {/* Subcategories */}
+                  {isSelected && (
+                    <div style={{ 
+                      marginTop: '12px', 
+                      marginLeft: '24px',
+                      paddingLeft: '24px',
+                      borderLeft: `2px solid ${cat.color}`
+                    }}>
+                      <p style={{ fontSize: '13px', fontWeight: '600', color: cat.color, marginBottom: '10px' }}>
+                        Дэд ангилал сонгох:
+                      </p>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {subcategories.map((sub) => (
+                          <button
+                            key={sub.value}
+                            type="button"
+                            onClick={() => handleSubcategorySelect(sub.value)}
+                            className="btn btn-secondary"
+                            style={{
+                              justifyContent: 'flex-start',
+                              borderColor: cat.color,
+                              color: cat.color
+                            }}
+                            data-testid={`subcategory-${sub.value}`}
+                          >
+                            {sub.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* STEP 2: Task Form (New Window Style) */}
+      {/* STEP 2: Task Form */}
       {step === 2 && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(102, 126, 234, 0.95)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px',
-          zIndex: 1000,
-          overflowY: 'auto'
-        }}>
-          <div className="card" style={{ maxWidth: '700px', width: '100%', maxHeight: '90vh', overflowY: 'auto', margin: '20px' }}>
-            {/* Form Header */}
-            <div style={{ borderBottom: '2px solid #e5e7eb', paddingBottom: '16px', marginBottom: '20px' }}>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '8px' }}>
-                    Ажлын даалгавар бүртгэх
-                  </h2>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span style={{ padding: '4px 12px', background: '#f0f9ff', color: '#667eea', borderRadius: '12px', fontSize: '14px', fontWeight: '600' }}>
-                      {categoryData?.icon} {categoryName}
-                    </span>
-                    <span style={{ color: '#9ca3af' }}>→</span>
-                    <span style={{ padding: '4px 12px', background: '#f0fdf4', color: '#166534', borderRadius: '12px', fontSize: '14px', fontWeight: '600' }}>
-                      {subcategoryName}
-                    </span>
-                  </div>
-                </div>
-                <button 
-                  onClick={handleBackToCategories} 
-                  className="btn btn-secondary btn-sm"
-                  style={{ minWidth: 'auto' }}
-                >
-                  ← Буцах
-                </button>
+        <div className="animate-fade-in">
+          {/* Selected Category Info */}
+          <div className="info-box info-box-primary" style={{ marginBottom: '20px' }}>
+            <div className="flex items-center gap-3">
+              <div style={{
+                width: '40px',
+                height: '40px',
+                borderRadius: '10px',
+                background: 'var(--primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <CategoryIcon size={20} color="white" />
               </div>
+              <div>
+                <p style={{ fontWeight: '600', color: 'var(--primary)' }}>{categoryName}</p>
+                <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{subcategoryName}</p>
+              </div>
+              <button 
+                onClick={handleBackToCategories}
+                className="btn btn-ghost btn-sm"
+                style={{ marginLeft: 'auto' }}
+              >
+                Өөрчлөх
+              </button>
             </div>
+          </div>
 
-            {error && (
-              <div style={{ background: '#fee2e2', color: '#991b1b', padding: '12px', borderRadius: '8px', marginBottom: '16px' }}>
-                {error}
-              </div>
-            )}
+          {error && (
+            <div className="info-box" style={{ 
+              background: 'rgba(239, 68, 68, 0.1)', 
+              border: '1px solid rgba(239, 68, 68, 0.2)',
+              color: 'var(--error)',
+              marginBottom: '20px'
+            }}>
+              {error}
+            </div>
+          )}
 
-            <form onSubmit={handleSubmit}>
-              {/* Delivery addresses */}
-              {isDeliveryCategory && (
-                <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
-                  <p style={{ fontWeight: '600', marginBottom: '12px', color: '#1e40af', fontSize: '16px' }}>🚚 Хүргэлтийн мэдээлэл</p>
-                  <div style={{ marginBottom: '12px' }}>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>Хаанаас авах *</label>
-                    <input
-                      type="text"
-                      className="input"
-                      placeholder="Жнь: Барс маркет, СБД"
-                      value={formData.from_address}
-                      onChange={(e) => setFormData({ ...formData, from_address: e.target.value })}
-                      required
-                      data-testid="from-address-input"
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>Хаашаа хүргэх *</label>
-                    <input
-                      type="text"
-                      className="input"
-                      placeholder="Жнь: Баянзүрх дүүрэг, 3-р хороо"
-                      value={formData.to_address}
-                      onChange={(e) => setFormData({ ...formData, to_address: e.target.value })}
-                      required
-                      data-testid="to-address-input"
-                    />
-                  </div>
+          <form onSubmit={handleSubmit}>
+            {/* Delivery addresses */}
+            {isDeliveryCategory && (
+              <div className="info-box" style={{ marginBottom: '20px', background: 'rgba(234, 88, 12, 0.05)' }}>
+                <div className="flex items-center gap-2 mb-3">
+                  <Truck size={18} color="var(--secondary)" />
+                  <span style={{ fontWeight: '600', color: 'var(--secondary)' }}>Хүргэлтийн мэдээлэл</span>
                 </div>
-              )}
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Гарчиг *</label>
-                <input
-                  type="text"
-                  className="input"
-                  placeholder="Жнь: Худалдаанаас ачаа тээвэрлэх хэрэгтэй"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  required
-                  data-testid="task-title-input"
-                />
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Дэлгэрэнгүй *</label>
-                <textarea
-                  className="textarea"
-                  placeholder="Тусламжийн талаар дэлгэрэнгүй бичнэ үү..."
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  required
-                  style={{ minHeight: '120px' }}
-                  data-testid="task-description-input"
-                />
-              </div>
-
-              {!isDeliveryCategory && (
-                <div style={{ marginBottom: '16px' }}>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Хаяг</label>
+                <div style={{ marginBottom: '12px' }}>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                    Хаанаас авах
+                  </label>
                   <input
                     type="text"
                     className="input"
-                    placeholder="Жнь: СБД, 3-р хороо"
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    data-testid="task-address-input"
+                    placeholder="Жнь: Барс маркет, СБД"
+                    value={formData.from_address}
+                    onChange={(e) => setFormData({ ...formData, from_address: e.target.value })}
+                    required
+                    data-testid="from-address-input"
                   />
-                  <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>GPS байршил автоматаар нэмэгдэнэ</p>
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                    Хаашаа хүргэх
+                  </label>
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="Жнь: Баянзүрх дүүрэг, 3-р хороо"
+                    value={formData.to_address}
+                    onChange={(e) => setFormData({ ...formData, to_address: e.target.value })}
+                    required
+                    data-testid="to-address-input"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                Гарчиг
+              </label>
+              <input
+                type="text"
+                className="input"
+                placeholder="Жнь: Худалдаанаас ачаа тээвэрлэх хэрэгтэй"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                required
+                data-testid="task-title-input"
+              />
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                Дэлгэрэнгүй
+              </label>
+              <textarea
+                className="textarea"
+                placeholder="Тусламжийн талаар дэлгэрэнгүй бичнэ үү..."
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                required
+                data-testid="task-description-input"
+              />
+            </div>
+
+            {!isDeliveryCategory && (
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                  <MapPin size={16} />
+                  Хаяг
+                </label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Жнь: СБД, 3-р хороо"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                  data-testid="task-address-input"
+                />
+              </div>
+            )}
+
+            {/* Schedule */}
+            <div className="info-box" style={{ marginBottom: '20px' }}>
+              <div className="flex items-center gap-2 mb-3">
+                <Clock size={18} color="var(--primary)" />
+                <span style={{ fontWeight: '600', color: 'var(--primary)' }}>Хугацаа (сонголттой)</span>
+              </div>
+              <div className="grid grid-2" style={{ gap: '12px' }}>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500' }}>
+                    Эхлэх
+                  </label>
+                  <input
+                    type="datetime-local"
+                    className="input"
+                    value={formData.scheduled_start_time}
+                    onChange={(e) => setFormData({ ...formData, scheduled_start_time: e.target.value })}
+                    data-testid="start-time-input"
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', fontWeight: '500' }}>
+                    Дуусах
+                  </label>
+                  <input
+                    type="datetime-local"
+                    className="input"
+                    value={formData.scheduled_end_time}
+                    onChange={(e) => setFormData({ ...formData, scheduled_end_time: e.target.value })}
+                    data-testid="end-time-input"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Payment */}
+            <div className="card" style={{ marginBottom: '24px', padding: '16px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formData.is_paid}
+                  onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
+                  style={{ width: '20px', height: '20px', accentColor: 'var(--primary)' }}
+                  data-testid="task-is-paid-checkbox"
+                />
+                <div className="flex items-center gap-2">
+                  <Banknote size={18} color="var(--success)" />
+                  <span style={{ fontWeight: '600' }}>Төлбөртэй тусламж</span>
+                </div>
+              </label>
+
+              {formData.is_paid && (
+                <div style={{ marginTop: '16px' }}>
+                  <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500', fontSize: '14px' }}>
+                    Үнэ (₮)
+                  </label>
+                  <input
+                    type="number"
+                    className="input"
+                    placeholder="50000"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    required={formData.is_paid}
+                    min="0"
+                    data-testid="task-price-input"
+                  />
                 </div>
               )}
+            </div>
 
-              {/* Schedule Time Section */}
-              <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
-                <p style={{ fontWeight: '600', marginBottom: '12px', color: '#166534', fontSize: '16px' }}>
-                  🕐 Хугацааны мэдээлэл
-                </p>
-                
-                <div className="grid grid-2 gap-4" style={{ marginBottom: '12px' }}>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>
-                      Эхлэх огноо ба цаг
-                    </label>
-                    <input
-                      type="datetime-local"
-                      className="input"
-                      value={formData.scheduled_start_time}
-                      onChange={(e) => setFormData({ ...formData, scheduled_start_time: e.target.value })}
-                      data-testid="start-time-input"
-                      style={{ fontSize: '14px' }}
-                    />
-                  </div>
-                  
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '14px' }}>
-                      Дуусах огноо ба цаг
-                    </label>
-                    <input
-                      type="datetime-local"
-                      className="input"
-                      value={formData.scheduled_end_time}
-                      onChange={(e) => setFormData({ ...formData, scheduled_end_time: e.target.value })}
-                      data-testid="end-time-input"
-                      style={{ fontSize: '14px' }}
-                    />
-                  </div>
-                </div>
-
-                {formData.scheduled_start_time && formData.scheduled_end_time && (
-                  <div style={{ padding: '8px 12px', background: '#dcfce7', borderRadius: '6px' }}>
-                    <p style={{ fontSize: '13px', color: '#166534' }}>
-                      ⏱️ Үргэлжлэх хугацаа: {(() => {
-                        const start = new Date(formData.scheduled_start_time);
-                        const end = new Date(formData.scheduled_end_time);
-                        const hours = ((end - start) / (1000 * 60 * 60)).toFixed(1);
-                        return `${hours} цаг`;
-                      })()}
-                    </p>
-                  </div>
-                )}
-
-                <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '8px' }}>
-                  Хугацаа зааж өгөхгүй бол ямар ч үед хийгдэнэ
-                </p>
-              </div>
-
-              <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={formData.is_paid}
-                    onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
-                    style={{ marginRight: '8px', width: '20px', height: '20px', cursor: 'pointer' }}
-                    data-testid="task-is-paid-checkbox"
-                  />
-                  <span style={{ fontWeight: '600' }}>💰 Төлбөртэй тусламж</span>
-                </label>
-
-                {formData.is_paid && (
-                  <div style={{ marginTop: '12px' }}>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Үнэ (₮) *</label>
-                    <input
-                      type="number"
-                      className="input"
-                      placeholder="50000"
-                      value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                      required={formData.is_paid}
-                      min="0"
-                      data-testid="task-price-input"
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <button 
-                  type="button" 
-                  onClick={handleBackToCategories} 
-                  className="btn btn-secondary" 
-                  style={{ flex: 1 }}
-                  disabled={loading}
-                >
-                  Буцах
-                </button>
-                <button 
-                  type="submit" 
-                  className="btn btn-primary" 
-                  style={{ flex: 2 }} 
-                  disabled={loading} 
-                  data-testid="submit-task-button"
-                >
-                  {loading ? 'Үүсгэж байна...' : '✅ Тусламж нэмэх'}
-                </button>
-              </div>
-            </form>
-          </div>
+            <div className="flex gap-3">
+              <button 
+                type="button" 
+                onClick={handleBackToCategories} 
+                className="btn btn-secondary" 
+                style={{ flex: 1 }}
+                disabled={loading}
+              >
+                Буцах
+              </button>
+              <button 
+                type="submit" 
+                className="btn btn-primary" 
+                style={{ flex: 2 }} 
+                disabled={loading} 
+                data-testid="submit-task-button"
+              >
+                {loading ? 'Үүсгэж байна...' : 'Тусламж нэмэх'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
