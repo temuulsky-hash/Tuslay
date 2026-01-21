@@ -2,11 +2,29 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { API } from '../App';
 import RatingModal from '../components/RatingModal';
+import { ArrowLeft, MapPin, User, MessageCircle, Check, X, Clock, Banknote, Gift, Star, Home, Truck, Sparkles, Car, ShoppingBag } from 'lucide-react';
+
+const categoryIcons = {
+  home_repair: Home,
+  delivery: Truck,
+  cleaning: Sparkles,
+  auto_help: Car,
+  store_pickup: ShoppingBag
+};
+
+const categoryColors = {
+  home_repair: '#0F766E',
+  delivery: '#EA580C',
+  cleaning: '#3B82F6',
+  auto_help: '#10B981',
+  store_pickup: '#8B5CF6'
+};
 
 const TaskDetailPage = ({ user, token }) => {
   const { taskId } = useParams();
   const navigate = useNavigate();
   const [task, setTask] = useState(null);
+  const [categories, setCategories] = useState({});
   const [loading, setLoading] = useState(true);
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [showPaymentRequestModal, setShowPaymentRequestModal] = useState(false);
@@ -17,245 +35,110 @@ const TaskDetailPage = ({ user, token }) => {
 
   useEffect(() => {
     fetchTask();
+    fetchCategories();
   }, [taskId]);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch(`${API}/categories`);
+      if (response.ok) {
+        setCategories(await response.json());
+      }
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
 
   const fetchTask = async () => {
     try {
       const response = await fetch(`${API}/tasks/${taskId}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-
       if (response.ok) {
-        const data = await response.json();
-        setTask(data);
+        setTask(await response.json());
       }
     } catch (error) {
-      console.error('Error fetching task:', error);
+      console.error('Error:', error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAcceptTask = async () => {
+  const handleAction = async (endpoint, method = 'PUT', body = null) => {
     setActionLoading(true);
     try {
-      const response = await fetch(`${API}/tasks/${taskId}/accept`, {
-        method: 'PUT',
+      const options = {
+        method,
         headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        fetchTask();
-      } else {
-        const data = await response.json();
-        alert(data.detail);
+      };
+      if (body) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
       }
-    } catch (error) {
-      alert('Алдаа гарлаа');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleCompleteTask = async () => {
-    if (!window.confirm('Та энэ task дууссан гэж баталгаажуулах уу?')) return;
-    
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/complete`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
+      
+      const response = await fetch(`${API}/tasks/${taskId}/${endpoint}`, options);
+      const data = await response.json();
+      
       if (response.ok) {
+        if (data.message) alert(data.message);
         fetchTask();
-        // Don't show rating modal yet - wait for payment confirmation
-        if (!task.is_paid) {
-          setShowRatingModal(true);
-        }
-      }
-    } catch (error) {
-      alert('Алдаа гарлаа');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleMarkPaid = async () => {
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/mark-paid`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        alert('✅ Төлбөр баталгаажлаа! Helper төлбөр хүлээн авснаа баталгаажуулах хэрэгтэй.');
-        fetchTask();
+        return true;
       } else {
-        const data = await response.json();
         alert(data.detail || 'Алдаа гарлаа');
+        return false;
       }
     } catch (error) {
       alert('Холболтын алдаа');
+      return false;
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleConfirmPayment = async () => {
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/confirm-payment`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
+  const handleAcceptTask = () => handleAction('accept');
+  const handleCompleteTask = () => {
+    if (window.confirm('Task дууссан гэж баталгаажуулах уу?')) {
+      handleAction('complete').then(success => {
+        if (success && !task.is_paid) setShowRatingModal(true);
       });
-
-      if (response.ok) {
-        alert('✅ Төлбөр хүлээн авсныг баталгаажууллаа!');
-        fetchTask();
-        setShowRatingModal(true);
-      } else {
-        const data = await response.json();
-        alert(data.detail || 'Алдаа гарлаа');
-      }
-    } catch (error) {
-      alert('Холболтын алдаа');
-    } finally {
-      setActionLoading(false);
     }
   };
-
+  const handleCancelTask = () => {
+    if (window.confirm('Task цуцлах уу?')) handleAction('cancel');
+  };
+  const handleMarkPaid = () => handleAction('mark-paid');
+  const handleConfirmPayment = () => {
+    handleAction('confirm-payment').then(success => {
+      if (success) setShowRatingModal(true);
+    });
+  };
+  const handleApprovePaymentRequest = () => handleAction('approve-payment-request');
+  const handleRejectPaymentRequest = () => handleAction('reject-payment-request');
+  
   const handleRequestAdditionalPayment = async () => {
     if (!paymentRequestData.amount || !paymentRequestData.reason) {
-      alert('Дүн болон шалтгааныг бөглөнө үү');
+      alert('Бүх талбарыг бөглөнө үү');
       return;
     }
-
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/request-additional-payment`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          amount: parseFloat(paymentRequestData.amount),
-          reason: paymentRequestData.reason
-        })
-      });
-
-      if (response.ok) {
-        alert('✅ Нэмэлт хөлсний хүсэлт илгээгдлээ!');
-        setShowPaymentRequestModal(false);
-        setPaymentRequestData({ amount: '', reason: '' });
-        fetchTask();
-      } else {
-        const data = await response.json();
-        alert(data.detail || 'Алдаа гарлаа');
-      }
-    } catch (error) {
-      alert('Холболтын алдаа');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleApprovePaymentRequest = async () => {
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/approve-payment-request`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        alert(data.message);
-        fetchTask();
-      } else {
-        alert(data.detail || 'Алдаа гарлаа');
-      }
-    } catch (error) {
-      alert('Холболтын алдаа');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleRejectPaymentRequest = async () => {
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/reject-payment-request`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        alert(data.message);
-        fetchTask();
-      } else {
-        alert(data.detail || 'Алдаа гарлаа');
-      }
-    } catch (error) {
-      alert('Холболтын алдаа');
-    } finally {
-      setActionLoading(false);
+    const success = await handleAction('request-additional-payment', 'POST', {
+      amount: parseFloat(paymentRequestData.amount),
+      reason: paymentRequestData.reason
+    });
+    if (success) {
+      setShowPaymentRequestModal(false);
+      setPaymentRequestData({ amount: '', reason: '' });
     }
   };
 
   const handleAddTip = async () => {
     if (!tipAmount) {
-      alert('Типийн дүнг оруулна уу');
+      alert('Дүнг оруулна уу');
       return;
     }
-
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/add-tip`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ amount: parseFloat(tipAmount) })
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        alert(data.message);
-        setShowTipModal(false);
-        setTipAmount('');
-        fetchTask();
-      } else {
-        alert(data.detail || 'Алдаа гарлаа');
-      }
-    } catch (error) {
-      alert('Холболтын алдаа');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleCancelTask = async () => {
-    if (!window.confirm('Та уус тусламжийг цуцлах уу?')) return;
-
-    setActionLoading(true);
-    try {
-      const response = await fetch(`${API}/tasks/${taskId}/cancel`, {
-        method: 'PUT',
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-
-      if (response.ok) {
-        fetchTask();
-      }
-    } catch (error) {
-      alert('Алдаа гарлаа');
-    } finally {
-      setActionLoading(false);
+    const success = await handleAction('add-tip', 'POST', { amount: parseFloat(tipAmount) });
+    if (success) {
+      setShowTipModal(false);
+      setTipAmount('');
     }
   };
 
@@ -264,7 +147,6 @@ const TaskDetailPage = ({ user, token }) => {
       const response = await fetch(`${API}/tasks/${taskId}/chat-room`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-
       if (response.ok) {
         const data = await response.json();
         navigate(`/chat/${data.room_id}`);
@@ -274,368 +156,261 @@ const TaskDetailPage = ({ user, token }) => {
     }
   };
 
-  const getCategoryIcon = (category) => {
-    const icons = {
-      immediate: '⚡',
-      delivery: '🚚',
-      cleaning: '🧹',
-      personal: '🤝',
-      repair: '🔧'
-    };
-    return icons[category] || '📋';
-  };
-
-  const getCategoryName = (category) => {
-    const names = {
-      immediate: 'Ойр зуурын даалгавар',
-      delivery: 'Хүргэлт, зөөвөрлөлт',
-      cleaning: 'Гэр ахуйн цэвэрлэгээ',
-      personal: 'Хувийн тусламж',
-      repair: 'Засвар үйлчилгээ'
-    };
-    return names[category] || category;
-  };
-
-  if (loading) {
-    return <div className="loading">Ачааллаж байна...</div>;
-  }
-
-  if (!task) {
-    return (
-      <div className="app-container">
-        <div className="card text-center">
-          <p>Тусламж олдсонгүй</p>
-          <button onClick={() => navigate('/dashboard')} className="btn btn-primary" style={{ marginTop: '16px' }}>
-            Буцах
-          </button>
-        </div>
+  if (loading) return <div className="loading" style={{ minHeight: '100vh' }}>Ачааллаж байна...</div>;
+  if (!task) return (
+    <div className="app-container">
+      <div className="card text-center">
+        <p>Тусламж олдсонгүй</p>
+        <button onClick={() => navigate('/dashboard')} className="btn btn-primary mt-4">Буцах</button>
       </div>
-    );
-  }
+    </div>
+  );
 
   const isCreator = task.creator_id === user.id;
   const isHelper = task.helper_id === user.id;
   const canAccept = task.status === 'open' && !isCreator;
-  const canComplete = (task.status === 'accepted' || task.status === 'in_progress') && (isCreator || isHelper);
+  const canComplete = ['accepted', 'in_progress'].includes(task.status) && (isCreator || isHelper);
   const canCancel = task.status === 'open' && isCreator;
-  const canChat = (task.status === 'accepted' || task.status === 'in_progress' || task.status === 'completed') && (isCreator || isHelper);
+  const canChat = ['accepted', 'in_progress', 'completed'].includes(task.status) && (isCreator || isHelper);
   const canMarkPaid = task.status === 'completed' && isCreator && task.is_paid && task.payment_status === 'pending';
   const canConfirmPayment = task.status === 'completed' && isHelper && task.is_paid && task.payment_status === 'paid';
   const canRate = task.status === 'completed' && (!task.is_paid || task.payment_status === 'confirmed');
-  const canRequestPayment = (task.status === 'accepted' || task.status === 'in_progress') && isHelper && task.is_paid && !task.payment_request;
+  const canRequestPayment = ['accepted', 'in_progress'].includes(task.status) && isHelper && task.is_paid && !task.payment_request;
   const canAddTip = task.status === 'completed' && isCreator && task.is_paid;
 
+  const CategoryIcon = categoryIcons[task.category] || Home;
+  const color = categoryColors[task.category] || '#0F766E';
+  const categoryName = categories[task.category]?.name || task.category;
+  const subcategoryName = categories[task.category]?.subcategories?.find(s => s.value === task.subcategory)?.label || task.subcategory;
+
+  const statusConfig = {
+    open: { bg: '#DBEAFE', color: '#1E40AF', text: 'Нээлттэй' },
+    accepted: { bg: '#FEF3C7', color: '#92400E', text: 'Хүлээн авсан' },
+    completed: { bg: '#D1FAE5', color: '#065F46', text: 'Дууссан' },
+    cancelled: { bg: '#FEE2E2', color: '#991B1B', text: 'Цуцлагдсан' }
+  }[task.status];
+
   return (
-    <div className="app-container">
-      <div style={{ background: 'white', borderRadius: '12px', padding: '20px', marginBottom: '20px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}>
+    <div className="app-container" style={{ maxWidth: '800px' }}>
+      {/* Header */}
+      <div className="header">
         <div className="flex justify-between items-center">
-          <h1 style={{ fontSize: '24px', fontWeight: 'bold' }}>Тусламжийн дэлгэрэнгүй</h1>
-          <button onClick={() => navigate('/dashboard')} className="btn btn-secondary btn-sm" data-testid="back-to-dashboard-button">
-            ← Буцах
+          <h1 style={{ fontSize: '20px', fontWeight: '700' }}>Дэлгэрэнгүй</h1>
+          <button onClick={() => navigate('/dashboard')} className="btn btn-ghost btn-sm" data-testid="back-to-dashboard-button">
+            <ArrowLeft size={20} />
           </button>
         </div>
       </div>
 
-      <div className="card" style={{ maxWidth: '800px', margin: '0 auto' }}>
-        <div className="flex justify-between items-center" style={{ marginBottom: '20px' }}>
-          <div>
-            <div className="flex items-center gap-2" style={{ marginBottom: '8px' }}>
-              <span style={{ fontSize: '32px' }}>{getCategoryIcon(task.category)}</span>
-              <div>
-                <h2 style={{ fontSize: '24px', fontWeight: 'bold', margin: 0 }}>{task.title}</h2>
-                <p style={{ fontSize: '14px', color: '#6b7280', marginTop: '4px' }}>{getCategoryName(task.category)}</p>
-              </div>
+      <div className="card animate-fade-in">
+        {/* Task Header */}
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex items-center gap-4">
+            <div style={{
+              width: '56px', height: '56px', borderRadius: '14px',
+              background: `${color}15`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}>
+              <CategoryIcon size={28} color={color} strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 style={{ fontSize: '22px', fontWeight: '700', marginBottom: '4px' }}>{task.title}</h2>
+              <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{categoryName} • {subcategoryName}</p>
             </div>
           </div>
-          <div>
-            <span className={`badge badge-${task.status}`} data-testid="task-status-badge">
-              {task.status === 'open' ? 'Нээлттэй' :
-               task.status === 'accepted' ? 'Хүлээн авсан' :
-               task.status === 'completed' ? 'Дууссан' : 'Цуцлагдсан'}
+          <span style={{ padding: '6px 14px', borderRadius: '20px', fontSize: '13px', fontWeight: '600', background: statusConfig.bg, color: statusConfig.color }} data-testid="task-status-badge">
+            {statusConfig.text}
+          </span>
+        </div>
+
+        {/* Description */}
+        <div className="info-box mb-4">
+          <p style={{ fontSize: '15px', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{task.description}</p>
+        </div>
+
+        {/* Info Grid */}
+        <div className="grid grid-2 mb-4" style={{ gap: '12px' }}>
+          <div className="info-box" style={{ marginBottom: 0 }}>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '4px' }}>Төрөл</p>
+            <span style={{
+              padding: '4px 12px', borderRadius: '20px', fontSize: '14px', fontWeight: '600',
+              background: task.is_paid ? '#D1FAE5' : '#EDE9FE',
+              color: task.is_paid ? '#065F46' : '#5B21B6'
+            }} data-testid="task-payment-type">
+              {task.is_paid ? `${task.price?.toLocaleString()}₮` : 'Сайн дурын'}
             </span>
           </div>
-        </div>
-
-        <div style={{ marginBottom: '20px', padding: '16px', background: '#f9fafb', borderRadius: '8px' }}>
-          <p style={{ fontSize: '16px', lineHeight: '1.6', whiteSpace: 'pre-wrap' }}>{task.description}</p>
-        </div>
-
-        <div className="grid grid-2 gap-4" style={{ marginBottom: '20px' }}>
-          <div>
-            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>Төрөл</p>
-            <span className={`badge ${task.is_paid ? 'badge-paid' : 'badge-volunteer'}`} data-testid="task-payment-type">
-              {task.is_paid ? `💰 ${task.price?.toLocaleString()} ₮` : '❤️ Сайн дурын'}
-            </span>
-          </div>
-          <div>
-            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>Байршил</p>
-            <p style={{ fontWeight: '600' }}>📍 {task.location?.address || 'Улаанбаатар'}</p>
+          <div className="info-box" style={{ marginBottom: 0 }}>
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '4px' }}>Байршил</p>
+            <p className="flex items-center gap-1" style={{ fontWeight: '600' }}>
+              <MapPin size={16} /> {task.location?.address || 'Улаанбаатар'}
+            </p>
           </div>
         </div>
 
-        {/* Delivery addresses */}
+        {/* Delivery Info */}
         {task.location?.from_address && task.location?.to_address && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '12px' }}>🚚 Хүргэлтийн мэдээлэл</p>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+          <div className="info-box mb-4" style={{ background: 'rgba(234, 88, 12, 0.05)' }}>
+            <p className="flex items-center gap-2 mb-3" style={{ fontWeight: '600', color: 'var(--secondary)' }}>
+              <Truck size={18} /> Хүргэлт
+            </p>
+            <div className="flex items-center gap-3">
               <div style={{ flex: 1 }}>
-                <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Хаанаас</p>
-                <p style={{ fontWeight: '600', color: '#1e40af' }}>📍 {task.location.from_address}</p>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Хаанаас</p>
+                <p style={{ fontWeight: '600' }}>{task.location.from_address}</p>
               </div>
-              <div style={{ fontSize: '20px', color: '#667eea' }}>→</div>
+              <div style={{ color: 'var(--secondary)', fontSize: '18px' }}>→</div>
               <div style={{ flex: 1 }}>
-                <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Хаашаа</p>
-                <p style={{ fontWeight: '600', color: '#1e40af' }}>📍 {task.location.to_address}</p>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Хаашаа</p>
+                <p style={{ fontWeight: '600' }}>{task.location.to_address}</p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Schedule Time */}
+        {/* Schedule */}
         {(task.scheduled_start_time || task.scheduled_end_time) && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#166534', fontWeight: '600', marginBottom: '12px' }}>🕐 Хугацааны мэдээлэл</p>
-            <div style={{ display: 'grid', gridTemplateColumns: task.scheduled_start_time && task.scheduled_end_time ? '1fr auto 1fr' : '1fr', gap: '12px', alignItems: 'center' }}>
+          <div className="info-box mb-4">
+            <p className="flex items-center gap-2 mb-3" style={{ fontWeight: '600', color: 'var(--primary)' }}>
+              <Clock size={18} /> Хугацаа
+            </p>
+            <div className="flex items-center gap-3">
               {task.scheduled_start_time && (
-                <div>
-                  <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Эхлэх</p>
-                  <p style={{ fontWeight: '600', color: '#166534' }}>
-                    📅 {new Date(task.scheduled_start_time).toLocaleDateString('mn-MN', { 
-                      year: 'numeric', month: 'long', day: 'numeric' 
-                    })}
-                  </p>
-                  <p style={{ fontSize: '14px', color: '#166534', marginTop: '2px' }}>
-                    🕐 {new Date(task.scheduled_start_time).toLocaleTimeString('mn-MN', { 
-                      hour: '2-digit', minute: '2-digit' 
-                    })}
-                  </p>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Эхлэх</p>
+                  <p style={{ fontWeight: '600' }}>{new Date(task.scheduled_start_time).toLocaleString('mn-MN')}</p>
                 </div>
               )}
-              
-              {task.scheduled_start_time && task.scheduled_end_time && (
-                <div style={{ fontSize: '20px', color: '#16a34a' }}>→</div>
-              )}
-              
+              {task.scheduled_start_time && task.scheduled_end_time && <div style={{ color: 'var(--primary)' }}>→</div>}
               {task.scheduled_end_time && (
-                <div>
-                  <p style={{ fontSize: '12px', color: '#6b7280', marginBottom: '4px' }}>Дуусах</p>
-                  <p style={{ fontWeight: '600', color: '#166534' }}>
-                    📅 {new Date(task.scheduled_end_time).toLocaleDateString('mn-MN', { 
-                      year: 'numeric', month: 'long', day: 'numeric' 
-                    })}
-                  </p>
-                  <p style={{ fontSize: '14px', color: '#166534', marginTop: '2px' }}>
-                    🕐 {new Date(task.scheduled_end_time).toLocaleTimeString('mn-MN', { 
-                      hour: '2-digit', minute: '2-digit' 
-                    })}
-                  </p>
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Дуусах</p>
+                  <p style={{ fontWeight: '600' }}>{new Date(task.scheduled_end_time).toLocaleString('mn-MN')}</p>
                 </div>
               )}
             </div>
-            
-            {task.duration_hours && (
-              <div style={{ marginTop: '12px', padding: '8px 12px', background: '#dcfce7', borderRadius: '6px' }}>
-                <p style={{ fontSize: '13px', color: '#166534' }}>
-                  ⏱️ Үргэлжлэх хугацаа: {task.duration_hours.toFixed(1)} цаг
-                </p>
-              </div>
-            )}
           </div>
         )}
 
-        <div style={{ marginBottom: '20px', padding: '16px', background: '#f0f9ff', borderRadius: '8px' }}>
-          <p style={{ fontSize: '14px', color: '#1e40af', fontWeight: '600', marginBottom: '8px' }}>Үүсгэгч</p>
-          <div className="flex items-center gap-2">
-            <span style={{ fontSize: '24px' }}>👤</span>
+        {/* Creator */}
+        <div className="info-box info-box-primary mb-4">
+          <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--primary)', marginBottom: '8px' }}>Үүсгэгч</p>
+          <div className="flex items-center gap-3">
+            <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <User size={20} color="white" />
+            </div>
             <div>
               <p style={{ fontWeight: '600' }}>{task.creator_name}</p>
-              {(task.status !== 'open' || isCreator) ? (
-                <p style={{ fontSize: '14px', color: '#6b7280' }}>{task.creator_phone}</p>
-              ) : (
-                <p style={{ fontSize: '14px', color: '#9ca3af', fontStyle: 'italic' }}>
-                  {task.creator_phone === '***-****' ? '🔒 Тусламж авсны дараа харагдана' : task.creator_phone}
-                </p>
-              )}
+              <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+                {task.creator_phone === '***-****' ? 'Тусламж авсны дараа харагдана' : task.creator_phone}
+              </p>
             </div>
           </div>
         </div>
 
+        {/* Helper */}
         {task.helper_name && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#f0fdf4', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#166534', fontWeight: '600', marginBottom: '8px' }}>Helper</p>
-            <div className="flex items-center gap-2">
-              <span style={{ fontSize: '24px' }}>👨‍🔧</span>
-              <div>
-                <p style={{ fontWeight: '600' }}>{task.helper_name}</p>
+          <div className="info-box info-box-success mb-4">
+            <p style={{ fontSize: '13px', fontWeight: '600', color: 'var(--success)', marginBottom: '8px' }}>Helper</p>
+            <div className="flex items-center gap-3">
+              <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'var(--success)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <User size={20} color="white" />
               </div>
+              <p style={{ fontWeight: '600' }}>{task.helper_name}</p>
             </div>
           </div>
         )}
 
+        {/* Payment Request */}
         {task.is_paid && task.payment_request && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: task.payment_request.status === 'approved' ? '#d1fae5' : task.payment_request.status === 'rejected' ? '#fee2e2' : '#fef3c7', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: task.payment_request.status === 'approved' ? '#065f46' : task.payment_request.status === 'rejected' ? '#991b1b' : '#92400e', fontWeight: '600', marginBottom: '8px' }}>
-              💰 Нэмэлт хөлсний хүсэлт
+          <div className="info-box info-box-warning mb-4">
+            <p className="flex items-center gap-2 mb-2" style={{ fontWeight: '600' }}>
+              <Banknote size={18} /> Нэмэлт хөлсний хүсэлт
             </p>
-            
-            <div style={{ marginBottom: '12px' }}>
-              <p style={{ fontSize: '14px', fontWeight: '600' }}>Дүн: +{task.payment_request.amount?.toLocaleString()} ₮</p>
-              <p style={{ fontSize: '13px', color: '#6b7280', marginTop: '4px' }}>Шалтгаан: {task.payment_request.reason}</p>
-            </div>
+            <p style={{ fontWeight: '600' }}>+{task.payment_request.amount?.toLocaleString()}₮</p>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{task.payment_request.reason}</p>
             
             {task.payment_request.status === 'pending' && isCreator && (
-              <div className="flex gap-2" style={{ marginTop: '12px' }}>
+              <div className="flex gap-2 mt-3">
                 <button onClick={handleApprovePaymentRequest} className="btn btn-success btn-sm" disabled={actionLoading}>
-                  ✅ Зөвшөөрөх
+                  <Check size={16} /> Зөвшөөрөх
                 </button>
                 <button onClick={handleRejectPaymentRequest} className="btn btn-danger btn-sm" disabled={actionLoading}>
-                  ❌ Татгалзах
+                  <X size={16} /> Татгалзах
                 </button>
               </div>
             )}
-            
-            {task.payment_request.status === 'pending' && isHelper && (
-              <p style={{ fontSize: '12px', color: '#92400e', marginTop: '8px' }}>
-                Creator шийдвэр гаргахыг хүлээж байна...
-              </p>
-            )}
-            
-            {task.payment_request.status === 'approved' && (
-              <p style={{ fontSize: '12px', color: '#065f46', marginTop: '8px' }}>
-                ✅ Батлагдсан. Нийт үнэ: {task.price?.toLocaleString()} ₮
-              </p>
-            )}
-            
-            {task.payment_request.status === 'rejected' && (
-              <p style={{ fontSize: '12px', color: '#991b1b', marginTop: '8px' }}>
-                ❌ Татгалзагдсан. Task үргэлжилнэ.
+            {task.payment_request.status !== 'pending' && (
+              <p style={{ fontSize: '13px', marginTop: '8px', color: task.payment_request.status === 'approved' ? 'var(--success)' : 'var(--error)' }}>
+                {task.payment_request.status === 'approved' ? '✓ Батлагдсан' : '✗ Татгалзсан'}
               </p>
             )}
           </div>
         )}
 
-        {task.tip_amount && task.tip_amount > 0 && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>
-              🎁 Тип
-            </p>
-            <p style={{ fontSize: '14px' }}>Creator {task.tip_amount?.toLocaleString()} ₮ тип өгсөн</p>
-            <p style={{ fontSize: '12px', color: '#92400e', marginTop: '4px' }}>Нийт: {task.price?.toLocaleString()} ₮</p>
-          </div>
-        )}
-
+        {/* Payment Status for completed tasks */}
         {task.is_paid && task.status === 'completed' && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: task.payment_status === 'confirmed' ? '#d1fae5' : '#fef3c7', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: task.payment_status === 'confirmed' ? '#065f46' : '#92400e', fontWeight: '600', marginBottom: '8px' }}>
-              💰 Төлбөрийн төлөв
+          <div className={`info-box mb-4 ${task.payment_status === 'confirmed' ? 'info-box-success' : 'info-box-warning'}`}>
+            <p className="flex items-center gap-2 mb-2" style={{ fontWeight: '600' }}>
+              <Banknote size={18} /> Төлбөрийн төлөв
             </p>
-            
-            {task.payment_status === 'pending' && (
-              <div>
-                <p style={{ fontSize: '14px', color: '#92400e', marginBottom: '8px' }}>
-                  ⏳ Төлбөр хүлээгдэж байна
-                </p>
-                <p style={{ fontSize: '12px', color: '#92400e' }}>
-                  {isCreator ? 'Та төлбөр төлсний дараа баталгаажуулна уу.' : 'Creator төлбөр баталгаажуулахыг хүлээж байна.'}
-                </p>
-              </div>
-            )}
-            
-            {task.payment_status === 'paid' && (
-              <div>
-                <p style={{ fontSize: '14px', color: '#92400e', marginBottom: '8px' }}>
-                  ✅ Creator төлсөн гэж баталгаажууллаа
-                </p>
-                <p style={{ fontSize: '12px', color: '#92400e' }}>
-                  {isHelper ? 'Та төлбөр хүлээн авснаа баталгаажуулна уу.' : 'Helper төлбөр хүлээн авснаа баталгаажуулахыг хүлээж байна.'}
-                </p>
-              </div>
-            )}
-            
-            {task.payment_status === 'confirmed' && (
-              <div>
-                <p style={{ fontSize: '14px', color: '#065f46', marginBottom: '8px' }}>
-                  ✅ Төлбөр бүрэн баталгаажлаа
-                </p>
-                <p style={{ fontSize: '12px', color: '#065f46' }}>
-                  Хоёр тал төлбөр баталгаажуулсан. Үнэлгээ өгөх боломжтой.
-                </p>
-              </div>
-            )}
-            
-            <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid rgba(0,0,0,0.1)' }}>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>
-                <p>Үнэ: <strong>{task.price?.toLocaleString()} ₮</strong></p>
-              </div>
-            </div>
+            {task.payment_status === 'pending' && <p>Төлбөр хүлээгдэж байна</p>}
+            {task.payment_status === 'paid' && <p>Creator төлсөн гэж баталгаажууллаа</p>}
+            {task.payment_status === 'confirmed' && <p style={{ color: 'var(--success)' }}>✓ Төлбөр бүрэн баталгаажсан</p>}
           </div>
         )}
 
-        {task.is_paid && task.status === 'completed' && isCreator && task.payment_status === 'pending' && (
-          <div style={{ marginBottom: '20px', padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
-            <p style={{ fontSize: '14px', color: '#92400e', fontWeight: '600', marginBottom: '8px' }}>
-              📝 Төлбөрийн заавар
-            </p>
-            <ol style={{ fontSize: '14px', color: '#92400e', marginLeft: '20px', lineHeight: '1.6' }}>
-              <li>Дараах дансанд мөнгө шилжүүлнэ үү: <strong>{task.creator_phone}</strong></li>
-              <li>Утас эсвэл бэлэн мөнгөөр шууд төлнө үү</li>
-              <li>Төлсний дараа доорх "💰 Төлсөн" товч дарна уу</li>
-            </ol>
-            <p style={{ fontSize: '12px', color: '#92400e', marginTop: '8px', fontStyle: 'italic' }}>
-              * Одоогоор апп дотор төлбөр төлөх систем байхгүй. Үүнийг удахгүй нэмнэ!
-            </p>
-          </div>
-        )}
-
-        <div className="flex gap-2" style={{ flexWrap: 'wrap' }}>
+        {/* Action Buttons */}
+        <div className="flex gap-2 flex-wrap">
           {canAccept && (
             <button onClick={handleAcceptTask} className="btn btn-primary" disabled={actionLoading} data-testid="accept-task-button">
-              🤝 Тусламж өгөх
+              <Check size={18} /> Тусламж өгөх
             </button>
           )}
           {canComplete && (
             <button onClick={handleCompleteTask} className="btn btn-success" disabled={actionLoading} data-testid="complete-task-button">
-              ✔️ Дуусгах
+              <Check size={18} /> Дуусгах
             </button>
           )}
           {canRequestPayment && (
-            <button onClick={() => setShowPaymentRequestModal(true)} className="btn btn-primary" data-testid="request-payment-button">
-              💰 Нэмэлт хөлс хүсэх
+            <button onClick={() => setShowPaymentRequestModal(true)} className="btn btn-secondary" data-testid="request-payment-button">
+              <Banknote size={18} /> Нэмэлт хөлс
             </button>
           )}
           {canMarkPaid && (
             <button onClick={handleMarkPaid} className="btn btn-primary" disabled={actionLoading} data-testid="mark-paid-button">
-              💰 Төлсөн
+              <Check size={18} /> Төлсөн
             </button>
           )}
           {canConfirmPayment && (
             <button onClick={handleConfirmPayment} className="btn btn-success" disabled={actionLoading} data-testid="confirm-payment-button">
-              ✅ Төлбөр хүлээн авсан
+              <Check size={18} /> Хүлээн авсан
             </button>
           )}
           {canAddTip && (
             <button onClick={() => setShowTipModal(true)} className="btn btn-secondary" data-testid="add-tip-button">
-              🎁 Тип өгөх
+              <Gift size={18} /> Тип
             </button>
           )}
           {canRate && (
             <button onClick={() => setShowRatingModal(true)} className="btn btn-primary" data-testid="rate-button">
-              ⭐ Үнэлгээ өгөх
+              <Star size={18} /> Үнэлгээ
             </button>
           )}
           {canCancel && (
             <button onClick={handleCancelTask} className="btn btn-danger" disabled={actionLoading} data-testid="cancel-task-button">
-              ❌ Цуцлах
+              <X size={18} /> Цуцлах
             </button>
           )}
           {canChat && (
             <button onClick={handleOpenChat} className="btn btn-secondary" data-testid="open-chat-button">
-              💬 Чат
+              <MessageCircle size={18} /> Чат
             </button>
           )}
         </div>
       </div>
 
+      {/* Modals */}
       {showRatingModal && (
         <RatingModal
           taskId={task.id}
@@ -647,134 +422,36 @@ const TaskDetailPage = ({ user, token }) => {
       )}
 
       {showPaymentRequestModal && (
-        <div 
-          style={{ 
-            position: 'fixed', 
-            top: 0, 
-            left: 0, 
-            right: 0, 
-            bottom: 0, 
-            background: 'rgba(0,0,0,0.7)', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px'
-          }}
-          onClick={() => setShowPaymentRequestModal(false)}
-        >
-          <div 
-            className="card" 
-            style={{ maxWidth: '500px', width: '100%' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px' }}>
-              💰 Нэмэлт хөлс хүсэх
-            </h2>
-            <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '14px' }}>
-              Хэрэв ажлын явцад нэмэлт хүндрэл гарсан бол нэмэлт хөлс хүсч болно.
-            </p>
-            
+        <div className="modal-overlay" onClick={() => setShowPaymentRequestModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '16px' }}>Нэмэлт хөлс хүсэх</h2>
             <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Дүн (₮) *</label>
-              <input
-                type="number"
-                className="input"
-                placeholder="20000"
-                value={paymentRequestData.amount}
-                onChange={(e) => setPaymentRequestData({ ...paymentRequestData, amount: e.target.value })}
-                min="0"
-              />
+              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>Дүн (₮)</label>
+              <input type="number" className="input" placeholder="20000" value={paymentRequestData.amount} onChange={e => setPaymentRequestData({ ...paymentRequestData, amount: e.target.value })} />
             </div>
-
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Шалтгаан *</label>
-              <textarea
-                className="textarea"
-                placeholder="Нэмэлт хүндрэл гарсан шалтгааныг бичнэ үү..."
-                value={paymentRequestData.reason}
-                onChange={(e) => setPaymentRequestData({ ...paymentRequestData, reason: e.target.value })}
-              />
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>Шалтгаан</label>
+              <textarea className="textarea" placeholder="Шалтгаан..." value={paymentRequestData.reason} onChange={e => setPaymentRequestData({ ...paymentRequestData, reason: e.target.value })} />
             </div>
-
             <div className="flex gap-2">
-              <button 
-                onClick={() => setShowPaymentRequestModal(false)} 
-                className="btn btn-secondary" 
-                style={{ flex: 1 }}
-              >
-                Болих
-              </button>
-              <button 
-                onClick={handleRequestAdditionalPayment} 
-                className="btn btn-primary" 
-                style={{ flex: 1 }}
-                disabled={actionLoading}
-              >
-                {actionLoading ? 'Илгээж байна...' : 'Илгээх'}
-              </button>
+              <button onClick={() => setShowPaymentRequestModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>Болих</button>
+              <button onClick={handleRequestAdditionalPayment} className="btn btn-primary" style={{ flex: 1 }} disabled={actionLoading}>Илгээх</button>
             </div>
           </div>
         </div>
       )}
 
       {showTipModal && (
-        <div 
-          style={{ 
-            position: 'fixed', 
-            top: 0, 
-            left: 0, 
-            right: 0, 
-            bottom: 0, 
-            background: 'rgba(0,0,0,0.7)', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '20px'
-          }}
-          onClick={() => setShowTipModal(false)}
-        >
-          <div 
-            className="card" 
-            style={{ maxWidth: '400px', width: '100%' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '16px' }}>
-              🎁 Тип өгөх
-            </h2>
-            <p style={{ color: '#6b7280', marginBottom: '16px', fontSize: '14px' }}>
-              Хэрэв та сэтгэл хангалуун бол нэмэлт тип өгч болно.
-            </p>
-            
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600' }}>Дүн (₮) *</label>
-              <input
-                type="number"
-                className="input"
-                placeholder="10000"
-                value={tipAmount}
-                onChange={(e) => setTipAmount(e.target.value)}
-                min="0"
-              />
+        <div className="modal-overlay" onClick={() => setShowTipModal(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '16px' }}>Тип өгөх</h2>
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ display: 'block', marginBottom: '6px', fontWeight: '500' }}>Дүн (₮)</label>
+              <input type="number" className="input" placeholder="10000" value={tipAmount} onChange={e => setTipAmount(e.target.value)} />
             </div>
-
             <div className="flex gap-2">
-              <button 
-                onClick={() => setShowTipModal(false)} 
-                className="btn btn-secondary" 
-                style={{ flex: 1 }}
-              >
-                Болих
-              </button>
-              <button 
-                onClick={handleAddTip} 
-                className="btn btn-primary" 
-                style={{ flex: 1 }}
-                disabled={actionLoading}
-              >
-                {actionLoading ? 'Нэмж байна...' : 'Өгөх'}
-              </button>
+              <button onClick={() => setShowTipModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>Болих</button>
+              <button onClick={handleAddTip} className="btn btn-primary" style={{ flex: 1 }} disabled={actionLoading}>Өгөх</button>
             </div>
           </div>
         </div>
