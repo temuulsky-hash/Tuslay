@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Depends, Header
+from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -11,7 +11,6 @@ from typing import List, Optional, Literal
 import uuid
 from datetime import datetime, timezone, timedelta
 import jwt
-import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -84,14 +83,14 @@ class Task(BaseModel):
     status: Literal["open", "accepted", "in_progress", "completed", "cancelled"] = "open"
     is_paid: bool
     price: Optional[float] = None
-    original_price: Optional[float] = None  # Original agreed price
-    tip_amount: Optional[float] = None  # Tip from creator
-    payment_status: Literal["pending", "paid", "confirmed"] = "pending"  # Payment confirmation
-    payment_request: Optional[dict] = None  # {"amount": float, "reason": str, "status": "pending/approved/rejected", "requested_at": str}
-    urgency: Optional[Literal["urgent", "soon", "scheduled", "flexible"]] = "flexible"  # Task urgency
-    scheduled_start_time: Optional[datetime] = None  # When task should start
-    scheduled_end_time: Optional[datetime] = None  # When task should end
-    duration_hours: Optional[float] = None  # Duration in hours
+    original_price: Optional[float] = None
+    tip_amount: Optional[float] = None
+    payment_status: Literal["pending", "paid", "confirmed"] = "pending"
+    payment_request: Optional[dict] = None
+    urgency: Optional[Literal["urgent", "soon", "scheduled", "flexible"]] = "flexible"
+    scheduled_start_time: Optional[datetime] = None
+    scheduled_end_time: Optional[datetime] = None
+    duration_hours: Optional[float] = None
     creator_id: str
     creator_name: str
     creator_phone: str
@@ -100,8 +99,8 @@ class Task(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     accepted_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
-    paid_at: Optional[datetime] = None  # When creator marked as paid
-    payment_confirmed_at: Optional[datetime] = None  # When helper confirmed
+    paid_at: Optional[datetime] = None
+    payment_confirmed_at: Optional[datetime] = None
 
 class Review(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -148,9 +147,9 @@ class TaskCreate(BaseModel):
     location: dict
     is_paid: bool
     price: Optional[float] = None
-    urgency: Optional[str] = "flexible"  # urgent, soon, scheduled, flexible
-    scheduled_start_time: Optional[str] = None  # ISO format datetime string
-    scheduled_end_time: Optional[str] = None  # ISO format datetime string
+    urgency: Optional[str] = "flexible"
+    scheduled_start_time: Optional[str] = None
+    scheduled_end_time: Optional[str] = None
 
 class PaymentRequestCreate(BaseModel):
     amount: float
@@ -198,26 +197,20 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
 @api_router.post("/auth/request-otp")
 async def request_otp(request: OTPRequest):
-    """Mock SMS OTP - Always returns success"""
-    # In production, integrate with Twilio or local SMS gateway
-    # For now, we mock it and always accept "123456" as valid OTP
     return {
         "success": True,
-        "message": "OTP илгээгдлээ (Mock: 123456 ашиглана уу)",
+        "message": "OTP илгээгдлээ (Demo: 123456)",
         "phone": request.phone
     }
 
 @api_router.post("/auth/verify-otp")
 async def verify_otp(request: OTPVerify):
-    """Verify OTP - Mock accepts '123456'"""
     if request.otp != "123456":
         raise HTTPException(status_code=400, detail="Буруу OTP код")
     
-    # Check if user exists
     user = await db.users.find_one({"phone": request.phone}, {"_id": 0})
     
     if user:
-        # Existing user - return token
         token = create_access_token({"user_id": user["id"]})
         return {
             "success": True,
@@ -226,7 +219,6 @@ async def verify_otp(request: OTPVerify):
             "is_new_user": False
         }
     else:
-        # New user - needs to register
         return {
             "success": True,
             "is_new_user": True,
@@ -235,8 +227,6 @@ async def verify_otp(request: OTPVerify):
 
 @api_router.post("/auth/register")
 async def register(request: RegisterRequest):
-    """Register new user"""
-    # Check if user already exists
     existing = await db.users.find_one({"phone": request.phone})
     if existing:
         raise HTTPException(status_code=400, detail="Энэ дугаар бүртгэлтэй байна")
@@ -262,16 +252,12 @@ async def register(request: RegisterRequest):
 
 @api_router.get("/auth/me")
 async def get_me(current_user: User = Depends(get_current_user)):
-    """Get current user"""
     return current_user
 
 # ===================== TASK ENDPOINTS =====================
 
 @api_router.post("/tasks", response_model=Task)
 async def create_task(task: TaskCreate, current_user: User = Depends(get_current_user)):
-    """Create a new task"""
-    
-    # Calculate duration if both times provided
     duration_hours = None
     scheduled_start = None
     scheduled_end = None
@@ -291,7 +277,7 @@ async def create_task(task: TaskCreate, current_user: User = Depends(get_current
         creator_id=current_user.id,
         creator_name=current_user.name,
         creator_phone=current_user.phone,
-        original_price=task.price,  # Save original price
+        original_price=task.price,
         scheduled_start_time=scheduled_start,
         scheduled_end_time=scheduled_end,
         duration_hours=duration_hours,
@@ -315,7 +301,6 @@ async def get_tasks(
     is_paid: Optional[bool] = None,
     current_user: User = Depends(get_current_user)
 ):
-    """Get tasks with filters"""
     query = {}
     
     if status:
@@ -327,7 +312,6 @@ async def get_tasks(
     
     tasks = await db.tasks.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
     
-    # Convert ISO strings back to datetime and hide phone numbers
     for task in tasks:
         if isinstance(task.get('created_at'), str):
             task['created_at'] = datetime.fromisoformat(task['created_at'])
@@ -336,7 +320,6 @@ async def get_tasks(
         if task.get('completed_at') and isinstance(task['completed_at'], str):
             task['completed_at'] = datetime.fromisoformat(task['completed_at'])
         
-        # Hide phone number if task is not accepted yet and user is not the creator
         if task['status'] == 'open' and task['creator_id'] != current_user.id:
             task['creator_phone'] = '***-****'
     
@@ -344,28 +327,16 @@ async def get_tasks(
 
 @api_router.get("/tasks/{task_id}", response_model=Task)
 async def get_task(task_id: str, current_user: User = Depends(get_current_user)):
-    """Get task by ID"""
     task = await db.tasks.find_one({"id": task_id}, {"_id": 0})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
     
-    # Convert ISO strings back to datetime
-    if isinstance(task.get('created_at'), str):
-        task['created_at'] = datetime.fromisoformat(task['created_at'])
-    if task.get('accepted_at') and isinstance(task['accepted_at'], str):
-        task['accepted_at'] = datetime.fromisoformat(task['accepted_at'])
-    if task.get('completed_at') and isinstance(task['completed_at'], str):
-        task['completed_at'] = datetime.fromisoformat(task['completed_at'])
-    if task.get('paid_at') and isinstance(task['paid_at'], str):
-        task['paid_at'] = datetime.fromisoformat(task['paid_at'])
-    if task.get('payment_confirmed_at') and isinstance(task['payment_confirmed_at'], str):
-        task['payment_confirmed_at'] = datetime.fromisoformat(task['payment_confirmed_at'])
-    if task.get('scheduled_start_time') and isinstance(task['scheduled_start_time'], str):
-        task['scheduled_start_time'] = datetime.fromisoformat(task['scheduled_start_time'])
-    if task.get('scheduled_end_time') and isinstance(task['scheduled_end_time'], str):
-        task['scheduled_end_time'] = datetime.fromisoformat(task['scheduled_end_time'])
+    datetime_fields = ['created_at', 'accepted_at', 'completed_at', 'paid_at', 
+                       'payment_confirmed_at', 'scheduled_start_time', 'scheduled_end_time']
+    for field in datetime_fields:
+        if task.get(field) and isinstance(task[field], str):
+            task[field] = datetime.fromisoformat(task[field])
     
-    # Hide phone number if task is not accepted yet and user is not the creator or helper
     if task['status'] == 'open' and task['creator_id'] != current_user.id:
         task['creator_phone'] = '***-****'
     
@@ -373,7 +344,6 @@ async def get_task(task_id: str, current_user: User = Depends(get_current_user))
 
 @api_router.put("/tasks/{task_id}/accept")
 async def accept_task(task_id: str, current_user: User = Depends(get_current_user)):
-    """Accept a task as helper"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -400,7 +370,6 @@ async def accept_task(task_id: str, current_user: User = Depends(get_current_use
 
 @api_router.put("/tasks/{task_id}/complete")
 async def complete_task(task_id: str, current_user: User = Depends(get_current_user)):
-    """Mark task as completed"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -422,7 +391,6 @@ async def complete_task(task_id: str, current_user: User = Depends(get_current_u
 
 @api_router.put("/tasks/{task_id}/cancel")
 async def cancel_task(task_id: str, current_user: User = Depends(get_current_user)):
-    """Cancel a task"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -439,7 +407,6 @@ async def cancel_task(task_id: str, current_user: User = Depends(get_current_use
 
 @api_router.put("/tasks/{task_id}/mark-paid")
 async def mark_task_paid(task_id: str, current_user: User = Depends(get_current_user)):
-    """Creator marks task as paid"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -467,7 +434,6 @@ async def mark_task_paid(task_id: str, current_user: User = Depends(get_current_
 
 @api_router.put("/tasks/{task_id}/confirm-payment")
 async def confirm_payment(task_id: str, current_user: User = Depends(get_current_user)):
-    """Helper confirms payment received"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -492,7 +458,6 @@ async def confirm_payment(task_id: str, current_user: User = Depends(get_current
 
 @api_router.post("/tasks/{task_id}/request-additional-payment")
 async def request_additional_payment(task_id: str, request: PaymentRequestCreate, current_user: User = Depends(get_current_user)):
-    """Helper requests additional payment"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -503,7 +468,6 @@ async def request_additional_payment(task_id: str, request: PaymentRequestCreate
     if task["status"] not in ["accepted", "in_progress"]:
         raise HTTPException(status_code=400, detail="Зөвхөн ажил хийж байх үед нэмэлт хөлс хүсэж болно")
     
-    # Check if already requested
     if task.get("payment_request"):
         raise HTTPException(status_code=400, detail="Та аль хэдийн нэмэлт хөлс хүссэн байна")
     
@@ -523,7 +487,6 @@ async def request_additional_payment(task_id: str, request: PaymentRequestCreate
 
 @api_router.put("/tasks/{task_id}/approve-payment-request")
 async def approve_payment_request(task_id: str, current_user: User = Depends(get_current_user)):
-    """Creator approves additional payment request"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -535,7 +498,6 @@ async def approve_payment_request(task_id: str, current_user: User = Depends(get
     if not payment_request or payment_request["status"] != "pending":
         raise HTTPException(status_code=400, detail="Нэмэлт хөлсний хүсэлт байхгүй эсвэл аль хэдийн шийдэгдсэн")
     
-    # Update payment request status and add to price
     new_price = task.get("price", 0) + payment_request["amount"]
     payment_request["status"] = "approved"
     
@@ -553,7 +515,6 @@ async def approve_payment_request(task_id: str, current_user: User = Depends(get
 
 @api_router.put("/tasks/{task_id}/reject-payment-request")
 async def reject_payment_request(task_id: str, current_user: User = Depends(get_current_user)):
-    """Creator rejects additional payment request"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -572,11 +533,10 @@ async def reject_payment_request(task_id: str, current_user: User = Depends(get_
         {"$set": {"payment_request": payment_request}}
     )
     
-    return {"success": True, "message": "Нэмэлт хөлсний хүсэлт татгалзагдлаа. Task үргэлжилнэ."}
+    return {"success": True, "message": "Нэмэлт хөлсний хүсэлт татгалзагдлаа"}
 
 @api_router.post("/tasks/{task_id}/add-tip")
 async def add_tip(task_id: str, tip: TipCreate, current_user: User = Depends(get_current_user)):
-    """Creator adds a tip"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -587,7 +547,6 @@ async def add_tip(task_id: str, tip: TipCreate, current_user: User = Depends(get
     if task["status"] != "completed":
         raise HTTPException(status_code=400, detail="Зөвхөн дууссан task-д тип өгч болно")
     
-    # Add tip to price
     new_price = task.get("price", 0) + tip.amount
     
     await db.tasks.update_one(
@@ -604,12 +563,10 @@ async def add_tip(task_id: str, tip: TipCreate, current_user: User = Depends(get
 
 @api_router.get("/tasks/{task_id}/chat-room")
 async def get_chat_room(task_id: str, current_user: User = Depends(get_current_user)):
-    """Get or create chat room for a task"""
     task = await db.tasks.find_one({"id": task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
     
-    # Check if user is part of this task
     if task["creator_id"] != current_user.id and task.get("helper_id") != current_user.id:
         raise HTTPException(status_code=403, detail="Зөвхөн task-ын оролцогчид чат үзэх эрхтэй")
     
@@ -620,7 +577,6 @@ async def get_chat_room(task_id: str, current_user: User = Depends(get_current_u
 
 @api_router.get("/chat/{room_id}/messages")
 async def get_messages(room_id: str, current_user: User = Depends(get_current_user)):
-    """Get chat messages"""
     messages = await db.messages.find({"room_id": room_id}, {"_id": 0}).sort("timestamp", 1).to_list(1000)
     
     for msg in messages:
@@ -631,7 +587,6 @@ async def get_messages(room_id: str, current_user: User = Depends(get_current_us
 
 @api_router.post("/chat/{room_id}/messages")
 async def send_message(room_id: str, msg: MessageCreate, current_user: User = Depends(get_current_user)):
-    """Send a chat message"""
     task_id = room_id.replace("task_", "")
     
     message = ChatMessage(
@@ -647,7 +602,6 @@ async def send_message(room_id: str, msg: MessageCreate, current_user: User = De
     
     await db.messages.insert_one(msg_dict)
     
-    # Broadcast to WebSocket connections
     await manager.broadcast(room_id, message.model_dump(mode='json'))
     
     return message
@@ -656,7 +610,6 @@ async def send_message(room_id: str, msg: MessageCreate, current_user: User = De
 
 @api_router.post("/reviews")
 async def create_review(review: ReviewCreate, current_user: User = Depends(get_current_user)):
-    """Create a review"""
     task = await db.tasks.find_one({"id": review.task_id})
     if not task:
         raise HTTPException(status_code=404, detail="Task олдсонгүй")
@@ -664,14 +617,12 @@ async def create_review(review: ReviewCreate, current_user: User = Depends(get_c
     if task["status"] != "completed":
         raise HTTPException(status_code=400, detail="Зөвхөн дууссан task-д үнэлгээ өгч болно")
     
-    # Check if task is paid and payment is confirmed
     if task.get("is_paid") and task.get("payment_status") != "confirmed":
         raise HTTPException(
             status_code=400, 
             detail="Төлбөртэй task-д үнэлгээ өгөхийн өмнө төлбөр баталгаажсан байх ёстой"
         )
     
-    # Check if already reviewed
     existing = await db.reviews.find_one({"task_id": review.task_id, "reviewer_id": current_user.id})
     if existing:
         raise HTTPException(status_code=400, detail="Та аль хэдийн үнэлгээ өгсөн байна")
@@ -687,7 +638,6 @@ async def create_review(review: ReviewCreate, current_user: User = Depends(get_c
     
     await db.reviews.insert_one(review_dict)
     
-    # Update user rating
     user_reviews = await db.reviews.find({"reviewed_user_id": review.reviewed_user_id}).to_list(1000)
     if user_reviews:
         avg_rating = sum(r["rating"] for r in user_reviews) / len(user_reviews)
@@ -700,7 +650,6 @@ async def create_review(review: ReviewCreate, current_user: User = Depends(get_c
 
 @api_router.get("/users/{user_id}/reviews")
 async def get_user_reviews(user_id: str):
-    """Get reviews for a user"""
     reviews = await db.reviews.find({"reviewed_user_id": user_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
     
     for review in reviews:
@@ -711,7 +660,6 @@ async def get_user_reviews(user_id: str):
 
 @api_router.get("/users/{user_id}")
 async def get_user(user_id: str):
-    """Get user profile"""
     user = await db.users.find_one({"id": user_id}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="Хэрэглэгч олдсонгүй")
@@ -729,173 +677,95 @@ async def websocket_chat(websocket: WebSocket, room_id: str):
     try:
         while True:
             data = await websocket.receive_text()
-            # Messages are sent via REST API, WebSocket is only for receiving
     except WebSocketDisconnect:
         manager.disconnect(room_id, websocket)
 
-# ===================== ROOT & HEALTH =====================
+# ===================== CATEGORIES =====================
+
+@api_router.get("/categories")
+async def get_categories():
+    """Get all available service categories - Clean 2-level structure"""
+    categories = {
+        "home_repair": {
+            "name": "Байр, гэрийн засвар",
+            "icon": "Home",
+            "color": "#0F766E",
+            "image": "https://images.pexels.com/photos/5691640/pexels-photo-5691640.jpeg",
+            "subcategories": [
+                {"value": "carpentry", "label": "Мужааны ажил"},
+                {"value": "electrical", "label": "Цахилгааны ажил"},
+                {"value": "plumbing", "label": "Сантехникийн ажил"},
+                {"value": "wall_repair", "label": "Ханын засвар (шпаклёвк, будаг)"},
+                {"value": "small_repair", "label": "Жижиг засвар үйлчилгээ"},
+                {"value": "other_repair", "label": "Бусад засвар"}
+            ]
+        },
+        "delivery": {
+            "name": "Хүргэлт, зөөвөр",
+            "icon": "Truck",
+            "color": "#EA580C",
+            "image": "https://images.pexels.com/photos/7363082/pexels-photo-7363082.jpeg",
+            "subcategories": [
+                {"value": "light_cargo", "label": "Хөнгөн ачаа зөөвөр"},
+                {"value": "furniture_moving", "label": "Тавилга өргөх, шилжүүлэх"},
+                {"value": "order_delivery", "label": "Захиалгын бараа хүргэлт"},
+                {"value": "construction_materials", "label": "Барилгын материал зөөвөр"},
+                {"value": "distance_moving", "label": "Алсын / ойрын зөөвөр"},
+                {"value": "other_transport", "label": "Бусад тээвэр, зөөвөр"}
+            ]
+        },
+        "cleaning": {
+            "name": "Цэвэрлэгээ, ариутгал",
+            "icon": "Sparkles",
+            "color": "#3B82F6",
+            "image": "https://images.pexels.com/photos/6195276/pexels-photo-6195276.jpeg",
+            "subcategories": [
+                {"value": "carpet_cleaning", "label": "Хивс угаалга"},
+                {"value": "furniture_cleaning", "label": "Буйдан, тавилга цэвэрлэгээ"},
+                {"value": "chemical_cleaning", "label": "Хими цэвэрлэгээ"},
+                {"value": "window_cleaning", "label": "Цонх угаах"},
+                {"value": "deep_cleaning", "label": "Их цэвэрлэгээ (нүүхийн өмнө/дараа)"},
+                {"value": "disinfection", "label": "Ариутгал, халдваргүйжүүлэлт"},
+                {"value": "other_cleaning", "label": "Бусад цэвэрлэгээ"}
+            ]
+        },
+        "auto_help": {
+            "name": "Авто замын тусламж",
+            "icon": "Car",
+            "color": "#10B981",
+            "image": "https://images.pexels.com/photos/3807517/pexels-photo-3807517.jpeg",
+            "subcategories": [
+                {"value": "battery_jump", "label": "Аккумлятороор асаах"},
+                {"value": "tire_change", "label": "Дугуй хийлэх, солих"},
+                {"value": "car_unlock", "label": "Машин онгойлгох"},
+                {"value": "roadside_repair", "label": "Жижиг эвдрэл засвар (зам дээр)"},
+                {"value": "towing", "label": "Чирэх, ачих"},
+                {"value": "other_auto", "label": "Бусад авто тусламж"}
+            ]
+        },
+        "store_pickup": {
+            "name": "Дэлгүүр бараа авчирах",
+            "icon": "ShoppingBag",
+            "color": "#8B5CF6",
+            "image": "https://images.pexels.com/photos/9811694/pexels-photo-9811694.jpeg",
+            "subcategories": [
+                {"value": "supermarket", "label": "Супермаркет (хүнс, ахуйн бараа)"},
+                {"value": "pharmacy", "label": "Эмийн сан"},
+                {"value": "construction_store", "label": "Барилгын материал"},
+                {"value": "household_items", "label": "Гэр ахуйн жижиг хэрэгсэл"},
+                {"value": "documents", "label": "Бичиг баримт"}
+            ]
+        }
+    }
+    return categories
 
 @api_router.get("/")
 async def root():
-    return {"message": "Tuslay API - Real help marketplace", "version": "1.0.0"}
+    return {"message": "Tuslay API - Real help marketplace", "version": "2.0.0"}
 
 @api_router.get("/health")
 async def health():
     return {"status": "healthy"}
-
-@api_router.get("/categories")
-async def get_categories():
-    """Get all available service categories - 3 level structure"""
-    categories = {
-        "daily_urgent": {
-            "name": "Өдөр тутмын яаралтай хэрэгцээ",
-            "icon": "🚨",
-            "description": "Яаралтай шийдвэрлэх шаардлагатай үйлчилгээнүүд",
-            "sub_scopes": {
-                "roadside": {
-                    "name": "Зам дээрх тусламж",
-                    "icon": "🚗",
-                    "services": [
-                        {"value": "battery_jump", "label": "Машин асаах (battery jump)"},
-                        {"value": "tire_change", "label": "Дугуй солих"},
-                        {"value": "fuel_delivery", "label": "Түлш хүргэлт"},
-                        {"value": "tow_truck", "label": "Чирэх (tow truck)"},
-                        {"value": "cold_start", "label": "Хүйтэнд асаалт"}
-                    ]
-                },
-                "home_repair": {
-                    "name": "Гэрийн жижиг засвар",
-                    "icon": "🔧",
-                    "services": [
-                        {"value": "electrical", "label": "Цахилгаан (унтраалга, гэрэл)"},
-                        {"value": "plumbing", "label": "Ус, сантехник"},
-                        {"value": "lock_door", "label": "Хаалга, цоож"},
-                        {"value": "glass_replace", "label": "Шил солих"}
-                    ]
-                },
-                "cleaning": {
-                    "name": "Цэвэрлэгээ",
-                    "icon": "🧹",
-                    "services": [
-                        {"value": "apartment", "label": "Орон сууц"},
-                        {"value": "office", "label": "Оффис"},
-                        {"value": "rental", "label": "Түрээсийн байр"},
-                        {"value": "commercial", "label": "Үйлчилгээний газрууд"}
-                    ]
-                }
-            }
-        },
-        "urban_services": {
-            "name": "Хотын амьдралтай холбоотой үйлчилгээ",
-            "icon": "🏙️",
-            "description": "Хотод амьдрахад хэрэгтэй үйлчилгээнүүд",
-            "sub_scopes": {
-                "moving_delivery": {
-                    "name": "Нүүлгэлт, ачаа зөөвөр",
-                    "icon": "📦",
-                    "services": [
-                        {"value": "small_moving", "label": "Жижиг нүүлгэлт"},
-                        {"value": "furniture_moving", "label": "Тавилга зөөх"},
-                        {"value": "marketplace_delivery", "label": "Marketplace delivery helper"}
-                    ]
-                },
-                "handyman": {
-                    "name": "Гар ур чадварын үйлчилгээ",
-                    "icon": "🛠️",
-                    "services": [
-                        {"value": "furniture_assembly", "label": "Тавилга угсралт"},
-                        {"value": "curtain_rod", "label": "Хөшиг, карниз"},
-                        {"value": "tv_router_install", "label": "TV, router суурилуулалт"},
-                        {"value": "wall_mounting", "label": "Хана таазанд юм тогтоох"}
-                    ]
-                },
-                "childcare": {
-                    "name": "Хүүхэд асрах / асрагч",
-                    "icon": "👶",
-                    "services": [
-                        {"value": "hourly", "label": "Цагаар"},
-                        {"value": "daily", "label": "Өдөр өнжүүлэх маягаар"}
-                    ]
-                }
-            }
-        },
-        "health_safety": {
-            "name": "Эрүүл мэнд, аюулгүй байдал",
-            "icon": "🏥",
-            "description": "Эрүүл мэндтэй холбоотой тусламж",
-            "sub_scopes": {
-                "elderly_care": {
-                    "name": "Асаргаа, сувилахуйн тусламж",
-                    "icon": "👵",
-                    "services": [
-                        {"value": "elderly_care", "label": "Ахмад настны асаргаа"},
-                        {"value": "temp_caregiver", "label": "Түр сувилагч"},
-                        {"value": "medicine_pickup", "label": "Эм тариа авч өгөх"}
-                    ]
-                },
-                "hospital_transport": {
-                    "name": "Эмнэлэгт хүргэх / хамт явах",
-                    "icon": "🚑",
-                    "services": [
-                        {"value": "elderly_disabled", "label": "Хөгшид, хөгжлийн бэрхшээлтэй иргэд"},
-                        {"value": "countryside_visitor", "label": "Хөдөө орон нутгаас хотод ирсэн хүмүүс"}
-                    ]
-                }
-            }
-        },
-        "business_b2b": {
-            "name": "Бизнес & B2B туслах үйлчилгээ",
-            "icon": "💼",
-            "description": "Бизнест зориулсан үйлчилгээнүүд",
-            "sub_scopes": {
-                "temp_staff": {
-                    "name": "Бизнесийн \"түр туслах\"",
-                    "icon": "👷",
-                    "services": [
-                        {"value": "packing", "label": "Бараа савлах"},
-                        {"value": "inventory", "label": "Тооллого"},
-                        {"value": "event_staff", "label": "Event staff"},
-                        {"value": "warehouse", "label": "Warehouse helper"}
-                    ]
-                },
-                "documentation": {
-                    "name": "Баримт бичиг, бичиг цаас",
-                    "icon": "📋",
-                    "services": [
-                        {"value": "queue_waiting", "label": "Төрийн байгууллагын дараалалд зогсох"},
-                        {"value": "document_prep", "label": "Материал бүрдүүлэх"}
-                    ]
-                }
-            }
-        },
-        "digital_youth": {
-            "name": "Дижитал & залууст зориулсан",
-            "icon": "💻",
-            "description": "Технологи болон залууст зориулсан",
-            "sub_scopes": {
-                "it_help": {
-                    "name": "IT жижиг тусламж",
-                    "icon": "🖥️",
-                    "services": [
-                        {"value": "printer_setup", "label": "Printer тохируулах"},
-                        {"value": "wifi_fix", "label": "Wi-Fi засах"},
-                        {"value": "software_install", "label": "Программ хангамж суулгах"},
-                        {"value": "app_email_setup", "label": "App / email тохируулах"}
-                    ]
-                },
-                "online_help": {
-                    "name": "Онлайн туслах",
-                    "icon": "✍️",
-                    "services": [
-                        {"value": "cv_writing", "label": "CV бичих"},
-                        {"value": "form_filling", "label": "Form бөглөх"},
-                        {"value": "translation", "label": "Орчуулга, бичвэр"}
-                    ]
-                }
-            }
-        }
-    }
-    return categories
 
 # Include the router
 app.include_router(api_router)
@@ -908,7 +778,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
