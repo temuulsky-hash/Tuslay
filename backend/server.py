@@ -874,6 +874,11 @@ async def health():
 # Include the router
 app.include_router(api_router)
 
+# Root level health check for Kubernetes
+@app.get("/health")
+async def root_health():
+    return {"status": "healthy"}
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
