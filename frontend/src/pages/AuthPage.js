@@ -1,6 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { API } from '../App';
-import { Phone, Shield, User, ArrowLeft } from 'lucide-react';
+import { Phone, Shield, User, ArrowLeft, Home, Truck, Sparkles, Car, ShoppingBag, Check } from 'lucide-react';
+
+const categoryIcons = {
+  home_repair: Home,
+  delivery: Truck,
+  cleaning: Sparkles,
+  auto_help: Car,
+  store_pickup: ShoppingBag
+};
 
 const AuthPage = ({ onLogin }) => {
   const [step, setStep] = useState('phone');
@@ -8,8 +16,33 @@ const AuthPage = ({ onLogin }) => {
   const [otp, setOtp] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState('both');
+  const [helperCategories, setHelperCategories] = useState([]);
+  const [categories, setCategories] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const response = await fetch(`${API}/categories`);
+      if (response.ok) {
+        setCategories(await response.json());
+      }
+    } catch (err) {
+      console.error('Error fetching categories:', err);
+    }
+  };
+
+  const toggleCategory = (categoryKey) => {
+    setHelperCategories(prev => 
+      prev.includes(categoryKey) 
+        ? prev.filter(c => c !== categoryKey)
+        : [...prev, categoryKey]
+    );
+  };
 
   const handleRequestOTP = async (e) => {
     e.preventDefault();
@@ -68,13 +101,24 @@ const AuthPage = ({ onLogin }) => {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
+    
+    if ((role === 'helper' || role === 'both') && helperCategories.length === 0) {
+      setError('Дор хаяж 1 категори сонгоно уу');
+      return;
+    }
+    
     setLoading(true);
 
     try {
       const response = await fetch(`${API}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, name, role })
+        body: JSON.stringify({ 
+          phone, 
+          name, 
+          role,
+          helper_categories: (role === 'helper' || role === 'both') ? helperCategories : []
+        })
       });
 
       const data = await response.json();
@@ -91,6 +135,8 @@ const AuthPage = ({ onLogin }) => {
     }
   };
 
+  const showCategorySelection = role === 'helper' || role === 'both';
+
   return (
     <div style={{ 
       minHeight: '100vh', 
@@ -100,7 +146,7 @@ const AuthPage = ({ onLogin }) => {
       padding: '20px',
       background: 'linear-gradient(135deg, rgba(15, 118, 110, 0.05) 0%, rgba(234, 88, 12, 0.05) 100%)'
     }}>
-      <div className="card animate-fade-in" style={{ maxWidth: '400px', width: '100%', padding: '32px' }}>
+      <div className="card animate-fade-in" style={{ maxWidth: '420px', width: '100%', padding: '32px' }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: '32px' }}>
           <h1 style={{ 
@@ -276,7 +322,7 @@ const AuthPage = ({ onLogin }) => {
               />
             </div>
             
-            <div style={{ marginBottom: '24px' }}>
+            <div style={{ marginBottom: '20px' }}>
               <label style={{ 
                 display: 'block',
                 marginBottom: '10px', 
@@ -288,8 +334,8 @@ const AuthPage = ({ onLogin }) => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {[
                   { value: 'both', label: 'Аль аль нь', desc: 'Тусламж авах & үзүүлэх' },
-                  { value: 'seeker', label: 'Seeker', desc: 'Тусламж хүсэх' },
-                  { value: 'helper', label: 'Helper', desc: 'Тусламж үзүүлэх' }
+                  { value: 'seeker', label: 'Seeker', desc: 'Зөвхөн тусламж хүсэх' },
+                  { value: 'helper', label: 'Helper', desc: 'Зөвхөн тусламж үзүүлэх' }
                 ].map((option) => (
                   <label 
                     key={option.value}
@@ -321,6 +367,75 @@ const AuthPage = ({ onLogin }) => {
                 ))}
               </div>
             </div>
+
+            {/* Helper Category Selection */}
+            {showCategorySelection && (
+              <div style={{ marginBottom: '24px' }}>
+                <label style={{ 
+                  display: 'block',
+                  marginBottom: '10px', 
+                  fontWeight: '600',
+                  fontSize: '14px'
+                }}>
+                  Ямар категорид тусалж чадах вэ? *
+                </label>
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                  Сонгосон категоридоо шинэ зар орохоор мэдэгдэл авна
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {Object.entries(categories).map(([key, cat]) => {
+                    const IconComp = categoryIcons[key] || Home;
+                    const isSelected = helperCategories.includes(key);
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => toggleCategory(key)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          padding: '12px 14px',
+                          border: `2px solid ${isSelected ? cat.color : 'var(--border)'}`,
+                          borderRadius: '10px',
+                          background: isSelected ? `${cat.color}10` : 'transparent',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'all 0.2s'
+                        }}
+                        data-testid={`category-select-${key}`}
+                      >
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          background: `${cat.color}20`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          <IconComp size={18} color={cat.color} />
+                        </div>
+                        <span style={{ flex: 1, fontWeight: '500', fontSize: '14px' }}>{cat.name}</span>
+                        {isSelected && (
+                          <div style={{
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '50%',
+                            background: cat.color,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}>
+                            <Check size={14} color="white" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <button 
               type="submit" 
