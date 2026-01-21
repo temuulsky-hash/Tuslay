@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { API } from '../App';
-import { Phone, Shield, User, ArrowLeft, Home, Truck, Sparkles, Car, ShoppingBag, Check } from 'lucide-react';
+import { Phone, Shield, User, ArrowLeft, Home, Truck, Sparkles, Car, ShoppingBag, Check, Clock } from 'lucide-react';
 
 const categoryIcons = {
   home_repair: Home,
   delivery: Truck,
   cleaning: Sparkles,
   auto_help: Car,
-  store_pickup: ShoppingBag
+  store_pickup: ShoppingBag,
+  hourly_jobs: Clock
 };
 
 const AuthPage = ({ onLogin }) => {
